@@ -9,6 +9,7 @@ import GcDonut from "@/app/components/charts/GcDonut";
 import StatCard from "@/app/components/explore/StatCard";
 import { AssayIcon, AnalysisIcon, DnaIcon, TaxonomyIcon, SampleIcon, LibraryIcon } from "@/app/components/icons";
 import DropdownCard from "@/app/components/explore/DropdownCard";
+import AssayPrepsCard from "@/app/components/assay/AssayPrepsCard";
 import { decodeRouteParams } from "@/app/helpers/utils";
 import TableMetadata from "@/types/tableMetadata";
 import { exploreUrl } from "@/app/helpers/utils";
@@ -124,6 +125,19 @@ export default async function Assay_name({
 
 	const { Libraries, Analyses, ...justAssay } = assay;
 
+	const AssayPreps = await prisma.assayPrep.findMany({
+		where: { assay_name },
+		select: {
+			project_id: true,
+			Project: {
+				select: {
+					imageFileUrl_ODE: true
+				}
+			}
+		},
+		orderBy: { project_id: "asc" }
+	});
+
 	const forwardGc = calculateGcContent(assay.pcr_primer_forward);
 	const reverseGc = calculateGcContent(assay.pcr_primer_reverse);
 
@@ -151,7 +165,7 @@ export default async function Assay_name({
 					{showTrustedWarning ? <UntrustedInTrustedMode /> : <></>}
 				</div>
 
-				<div className="mt-1 w-full min-w-0 max-w-full text-sm text-base-content/80 space-y-1">
+				<div className="mt-1 w-full min-w-0 max-w-full text-lg text-base-content/70 space-y-1">
 					<div className="flex flex-wrap gap-x-6 gap-y-1">
 						<div>
 							<span className="font-medium text-base-content/70">Target: </span>
@@ -357,9 +371,9 @@ export default async function Assay_name({
 
 					{/* Right: Assay at a Glance + Analysis Information */}
 					<div className="flex flex-col h-full space-y-8">
-						<div>
-							<h2 className="text-2xl font-semibold text-base-content/90">Assay at a Glance</h2>
-							<div className="mt-4 grid grid-cols-2 gap-4">
+						<div className="space-y-8">
+							<h2 className="text-2xl font-semibold text-base-content/80">Assay at a Glance</h2>
+							<div className="grid grid-cols-2 gap-4">
 								<StatCard
 									title="Samples"
 									icon={<SampleIcon />}
@@ -393,6 +407,14 @@ export default async function Assay_name({
 									className="sm:col-span-2 w-full"
 								/>
 							</div>
+
+							<AssayPrepsCard
+								assay_name={assay_name}
+								projects={AssayPreps.map((ap) => ({
+									project_id: ap.project_id,
+									imageFileUrl_ODE: ap.Project.imageFileUrl_ODE
+								}))}
+							/>
 						</div>
 
 						<div className="bg-base-200 rounded-xl p-6">
