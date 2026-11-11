@@ -75,12 +75,8 @@ export default async function Home() {
 									to the <span className="text-primary font-normal">Ocean DNA Explorer</span>
 								</span>
 
-								<div className="text-lg sm:text-xl md:text-xl lg:text-xl xl:text-2xl text-shadow-xl leading-relaxed sm:leading-snug text-base-content max-w-full sm:max-w-md md:max-w-lg lg:max-w-2xl xl:max-w-3xl mb-4 sm:mb-5">
-									<span className="block">
-										a data sharing platform, search engine, and visualization
-										<br />
-										and analysis tool for ocean environmental DNA data
-									</span>
+								<div className="text-lg sm:text-xl md:text-xl lg:text-xl xl:text-2xl text-shadow-xl leading-relaxed sm:leading-snug text-base-content text-balance max-w-full sm:max-w-md md:max-w-lg lg:max-w-2xl xl:max-w-3xl mb-4 sm:mb-5">
+									an open platform to search, visualize, analyze, and share ocean environmental DNA data
 								</div>
 
 								<div className="mb-5 flex flex-wrap items-center gap-x-1.5 text-2xl font-semibold leading-tight text-shadow-3xl sm:mb-6 sm:text-3xl">
