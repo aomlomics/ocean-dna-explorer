@@ -433,12 +433,13 @@ export default async function Project_id({ params }: { params: Promise<{ project
 				{project.imageFileUrl_ODE ? (
 					<ProjectCoverPhotoPreview src={project.imageFileUrl_ODE} title={project.project_name || project_id} />
 				) : (
-					<></>
+					// Same box as the photo button so the header row does not get shorter without an image.
+					<div className="shrink-0 w-9 h-9 sm:w-10 sm:h-10" aria-hidden />
 				)}
 			</div>
 			<p
-				className={`mt-3 w-fit text-left text-4xl sm:text-5xl font-semibold leading-[1.12] text-pretty wrap-break-word text-base-content [html[data-theme='dark']_&]:text-white ${
-					project.imageFileUrl_ODE ? "max-w-[min(100%,46rem)] drop-shadow-sm" : "max-w-[min(100%,54rem)]"
+				className={`mt-3 w-fit max-w-[min(100%,46rem)] text-left text-4xl sm:text-5xl font-semibold leading-[1.12] text-pretty wrap-break-word text-base-content [html[data-theme='dark']_&]:text-white ${
+					project.imageFileUrl_ODE ? "drop-shadow-sm" : ""
 				}`}
 			>
 				{project.project_name}
@@ -525,15 +526,16 @@ export default async function Project_id({ params }: { params: Promise<{ project
 	);
 
 	return (
-		<div id="project" className="space-y-8">
-			{project.imageFileUrl_ODE ? (
-				<div className="relative isolate -mt-4 w-screen max-w-[100vw] shrink-0 overflow-x-clip pt-4 pb-10 ml-[calc(50%-50vw)] mr-[calc(50%-50vw)]">
-					{/* Full-width page floor — photography only appears in the upper-right treatment */}
-					<div className="pointer-events-none absolute inset-0 z-0 bg-base-100" aria-hidden />
+		<div id="project">
+			<div className="relative isolate -mt-4 w-screen max-w-[100vw] shrink-0 overflow-x-clip pt-4 pb-10 ml-[calc(50%-50vw)] mr-[calc(50%-50vw)]">
+				{/* Full-width page floor — photography only appears in the upper-right treatment */}
+				<div className="pointer-events-none absolute inset-0 z-0 bg-base-100" aria-hidden />
 
-					{/*
-					 * Top-right hero: top-0 + section overflow-y-clip keeps art under the navbar; right offsets + mask/object-position unchanged otherwise.
-					 */}
+				{/*
+				 * Top-right hero: top-0 + section overflow-y-clip keeps art under the navbar; right offsets + mask/object-position unchanged otherwise.
+				 * Absolute, so it does not change page height. The in-flow blocks below are the same with or without a cover.
+				 */}
+				{project.imageFileUrl_ODE ? (
 					<div className="absolute top-0 z-0 rounded-2xl -right-2 max-sm:-right-1 sm:-right-5 h-[min(54vh,600px)] w-[min(96vw,1400px)] max-sm:w-[min(98vw,760px)] max-sm:h-[min(38vh,400px)]">
 						<div
 							className="relative h-full w-full overflow-hidden rounded-2xl"
@@ -578,19 +580,8 @@ export default async function Project_id({ params }: { params: Promise<{ project
 							<div className="pointer-events-none absolute inset-x-0 bottom-0 h-[min(44%,18rem)] bg-linear-to-t from-base-100 via-base-100/65 to-transparent" />
 						</div>
 					</div>
-					<div className={`relative z-10 ${contentColumnClass} space-y-8`}>
-						{breadcrumbsBlock}
-						{/* Tighter rhythm: header → downloads → glance read as one intro block */}
-						<div className="space-y-3">
-							{headerBlock}
-							{downloadsBlock}
-							{glanceBlock}
-						</div>
-						{mapDepthGrid}
-					</div>
-				</div>
-			) : (
-				<div className="space-y-8">
+				) : null}
+				<div className={`relative z-10 ${contentColumnClass} space-y-8`}>
 					{breadcrumbsBlock}
 					{/* Tighter rhythm: header → downloads → glance read as one intro block */}
 					<div className="space-y-3">
@@ -598,11 +589,10 @@ export default async function Project_id({ params }: { params: Promise<{ project
 						{downloadsBlock}
 						{glanceBlock}
 					</div>
+					{/* Map + depth/assays + metadata. Same place with or without a cover so the page height matches. */}
+					{mapDepthGrid}
 				</div>
-			)}
-
-			{/* No cover: map + depth/assays + metadata below. With cover, metadata sits under map inside mapDepthGrid. */}
-			<section className="mt-2 space-y-8">{!project.imageFileUrl_ODE ? mapDepthGrid : null}</section>
+			</div>
 		</div>
 	);
 }
