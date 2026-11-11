@@ -33,6 +33,7 @@ export default function SpotlightSubmitForm({
 	const [errorMessage, setErrorMessage] = useState("");
 
 	const [taxonomy, setTaxonomy] = useState("" as TaxonomyModel["taxonomy"]);
+	const [taxonomyQuery, setTaxonomyQuery] = useState("");
 
 	const [newSpotlight, setNewSpotlight] = useState(!spotlightsWithImage.length);
 	const [currSpotlight, setCurrSpotlight] = useState(undefined as (typeof spotlightsWithImage)[number] | undefined);
@@ -42,6 +43,7 @@ export default function SpotlightSubmitForm({
 
 	function reset() {
 		setTaxonomy("");
+		setTaxonomyQuery("");
 		setNewSpotlight(false);
 		setCurrSpotlight(undefined);
 		setNewAttribution(false);
@@ -53,6 +55,12 @@ export default function SpotlightSubmitForm({
 		event.preventDefault();
 
 		const form = event.currentTarget;
+
+		if (!taxonomies.includes(taxonomy)) {
+			setErrorMessage("Pick a taxonomy from this project.");
+			errorRef.current?.showModal();
+			return;
+		}
 
 		let spotlight = { ...currSpotlight } as
 			(TaxonomySpotlightPartial & { Image?: NonNullable<typeof currSpotlight>["Image"] }) | undefined;
@@ -106,28 +114,52 @@ export default function SpotlightSubmitForm({
 	}
 
 	const filteredExistingSpotlights = spotlightsWithImage.filter((sl) => sl.taxonomy === taxonomy);
+	const taxonomyMatches = taxonomyQuery
+		? taxonomies.filter((t) => t.toLowerCase().includes(taxonomyQuery.trim().toLowerCase())).slice(0, 20)
+		: [];
 
 	return (
 		<>
 			<form ref={formRef} onSubmit={handleSubmit}>
 				<fieldset className="fieldset">
 					<legend className="fieldset-legend">Taxonomy</legend>
-					<select
-						className="select"
+					<input
+						className="input w-full"
+						placeholder="Search or paste a taxonomy"
+						value={taxonomyQuery}
 						required
-						value={taxonomy}
 						onChange={(e) => {
-							setTaxonomy(e.currentTarget.value);
+							const value = e.currentTarget.value;
+							setTaxonomyQuery(value);
+							setTaxonomy(taxonomies.includes(value.trim()) ? value.trim() : "");
 							setCurrSpotlight(undefined);
 						}}
-					>
-						<option value="" disabled>
-							Select Taxonomy
-						</option>
-						{taxonomies.map((t) => (
-							<option key={t}>{t}</option>
-						))}
-					</select>
+					/>
+					{taxonomyQuery && !taxonomies.includes(taxonomyQuery.trim()) ? (
+						<ul className="menu bg-base-200 rounded-box mt-1 max-h-60 w-full flex-nowrap overflow-y-auto">
+							{taxonomyMatches.length ? (
+								taxonomyMatches.map((t) => (
+									<li key={t}>
+										<button
+											type="button"
+											className="break-all"
+											onClick={() => {
+												setTaxonomyQuery(t);
+												setTaxonomy(t);
+												setCurrSpotlight(undefined);
+											}}
+										>
+											{t}
+										</button>
+									</li>
+								))
+							) : (
+								<li className="px-4 py-2 text-base-content/60">No taxonomy in this project</li>
+							)}
+						</ul>
+					) : (
+						<></>
+					)}
 				</fieldset>
 
 				{filteredExistingSpotlights.length ? (
