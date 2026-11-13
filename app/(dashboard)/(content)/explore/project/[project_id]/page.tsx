@@ -12,6 +12,8 @@ import Image from "next/image";
 import { DepthCoverageCard, DepthCoverageCardSkeleton } from "@/app/components/dataSummary/DepthCoverageCard";
 import { DashCardInfoButton } from "@/app/components/dataSummary/DashCard";
 import ProjectCoverPhotoPreview from "@/app/components/explore/ProjectCoverPhotoPreview";
+import ProjectCitationButton from "@/app/components/explore/ProjectCitationButton";
+import { getLicenseUrl } from "@/app/helpers/licenseUrl";
 import ProjectFileDownloads, {
 	type AnalysisDownloadBundle,
 	type DownloadFile
@@ -404,6 +406,8 @@ export default async function Project_id({ params }: { params: Promise<{ project
 		</div>
 	);
 
+	const licenseUrl = getLicenseUrl(project.license);
+
 	const headerBlock = (
 		<header
 			className={`w-full min-w-0 max-w-full ${
@@ -444,6 +448,21 @@ export default async function Project_id({ params }: { params: Promise<{ project
 			>
 				{project.project_name}
 			</p>
+			<div className="mt-2 flex flex-col items-start gap-1">
+				<ProjectCitationButton citation={project.bibliographicCitation} />
+				{project.license ? (
+					<div className="text-sm text-base-content/80">
+						<span className="font-medium text-base-content/70">License: </span>
+						{licenseUrl ? (
+							<a href={licenseUrl} target="_blank" rel="noopener noreferrer" className="link link-primary link-hover">
+								{project.license}
+							</a>
+						) : (
+							<span>{project.license}</span>
+						)}
+					</div>
+				) : null}
+			</div>
 			<div className="mt-1 w-full min-w-0 max-w-full text-sm text-base-content/80 space-y-1">
 				<div className="flex flex-wrap gap-x-6 gap-y-1">
 					<div>
