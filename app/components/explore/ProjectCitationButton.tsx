@@ -31,9 +31,9 @@ export default function ProjectCitationButton({ citation }: { citation: string |
 				disabled={!text}
 				onClick={handleCopy}
 				aria-label={text ? "Copy project citation" : "No project citation available"}
-				className="flex items-center gap-2 p-0 transition-opacity enabled:cursor-pointer enabled:hover:opacity-70 disabled:cursor-not-allowed disabled:opacity-40"
+				className="flex items-center gap-2 p-0 pb-1.5 transition-opacity enabled:cursor-pointer enabled:hover:opacity-70 disabled:cursor-not-allowed disabled:opacity-40"
 			>
-				<BibliographicCitationIcon className="h-9 w-9 shrink-0" />
+				<BibliographicCitationIcon className="h-8 w-8 shrink-0" />
 				<span className="text-base font-medium text-primary select-none">{copied ? "Copied!" : "Citation"}</span>
 			</button>
 		</TitleHoverTooltip>

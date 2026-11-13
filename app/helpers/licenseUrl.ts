@@ -1,11 +1,10 @@
 const CC_LICENSE_PATTERN =
 	/^(?:cc|creative commons)[\s-]*(zero|0|by(?:[\s-]*nc)?(?:[\s-]*(?:sa|nd))?)(?:[\s-]*v?(\d\.\d))?/i;
 
-const CC_DEFAULT_VERSION = "4.0";
-
 /**
  * Official page for a license name, or undefined when it cannot be mapped confidently.
- * Accepts a URL as-is, and Creative Commons names like "CC0", "CC BY 4.0", "CC-BY-NC-SA".
+ * Accepts a URL as-is, "CC0", and Creative Commons names with a version like "CC BY 4.0" or "CC-BY-NC-SA 3.0".
+ * A Creative Commons name without a version has no single correct page, so it returns undefined.
  */
 export function getLicenseUrl(license: string | null | undefined): string | undefined {
 	const value = license?.trim();
@@ -19,6 +18,8 @@ export function getLicenseUrl(license: string | null | undefined): string | unde
 	const type = match[1]!.toLowerCase().replace(/[\s-]/g, "");
 	if (type === "zero" || type === "0") return "https://creativecommons.org/publicdomain/zero/1.0/";
 
-	const version = match[2] ?? CC_DEFAULT_VERSION;
+	const version = match[2];
+	if (!version) return undefined;
+
 	return `https://creativecommons.org/licenses/${type.replace(/(nc|sa|nd)/g, "-$1")}/${version}/`;
 }
