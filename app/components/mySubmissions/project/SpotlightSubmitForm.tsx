@@ -28,7 +28,6 @@ export default function SpotlightSubmitForm({
 	const router = useRouter();
 
 	const formRef = useRef<HTMLFormElement>(null);
-
 	const errorRef = useRef<HTMLDialogElement>(null);
 	const [errorMessage, setErrorMessage] = useState("");
 
@@ -114,29 +113,31 @@ export default function SpotlightSubmitForm({
 	}
 
 	const filteredExistingSpotlights = spotlightsWithImage.filter((sl) => sl.taxonomy === taxonomy);
-	const taxonomyMatches = taxonomyQuery
-		? taxonomies.filter((t) => t.toLowerCase().includes(taxonomyQuery.trim().toLowerCase())).slice(0, 20)
-		: [];
-
+	// Show every taxonomy when nothing is typed or one is already chosen, otherwise filter by the typed text.
+	const taxonomyMatches =
+		!taxonomyQuery.trim() || taxonomyQuery === taxonomy
+			? taxonomies
+			: taxonomies.filter((t) => t.toLowerCase().includes(taxonomyQuery.trim().toLowerCase()));
 	return (
 		<>
 			<form ref={formRef} onSubmit={handleSubmit}>
 				<fieldset className="fieldset">
 					<legend className="fieldset-legend">Taxonomy</legend>
-					<input
-						className="input w-full"
-						placeholder="Search or paste a taxonomy"
-						value={taxonomyQuery}
-						required
-						onChange={(e) => {
-							const value = e.currentTarget.value;
-							setTaxonomyQuery(value);
-							setTaxonomy(taxonomies.includes(value.trim()) ? value.trim() : "");
-							setCurrSpotlight(undefined);
-						}}
-					/>
-					{taxonomyQuery && !taxonomies.includes(taxonomyQuery.trim()) ? (
-						<ul className="menu bg-base-200 rounded-box mt-1 max-h-60 w-full flex-nowrap overflow-y-auto">
+					{/* daisyUI dropdown opens while the input has focus, so clicking it lists every option. */}
+					<div className="dropdown w-full">
+						<input
+							className="input w-full"
+							placeholder="Search or select a taxonomy"
+							value={taxonomyQuery}
+							required
+							onChange={(e) => {
+								const value = e.currentTarget.value;
+								setTaxonomyQuery(value);
+								setTaxonomy(taxonomies.includes(value.trim()) ? value.trim() : "");
+								setCurrSpotlight(undefined);
+							}}
+						/>
+						<ul className="dropdown-content menu bg-base-200 rounded-box z-10 mt-1 max-h-60 w-full flex-nowrap overflow-y-auto shadow-sm">
 							{taxonomyMatches.length ? (
 								taxonomyMatches.map((t) => (
 									<li key={t}>
@@ -147,6 +148,8 @@ export default function SpotlightSubmitForm({
 												setTaxonomyQuery(t);
 												setTaxonomy(t);
 												setCurrSpotlight(undefined);
+												// Dropping focus closes the CSS-only dropdown.
+												(document.activeElement as HTMLElement | null)?.blur();
 											}}
 										>
 											{t}
@@ -157,9 +160,7 @@ export default function SpotlightSubmitForm({
 								<li className="px-4 py-2 text-base-content/60">No taxonomy in this project</li>
 							)}
 						</ul>
-					) : (
-						<></>
-					)}
+					</div>
 				</fieldset>
 
 				{filteredExistingSpotlights.length ? (
