@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { Fredoka } from "next/font/google";
 import { PhotoIcon } from "@/app/components/icons";
 import { exploreUrl } from "@/app/helpers/utils";
 import { useEffect, useMemo, useState } from "react";
@@ -21,14 +22,69 @@ function cleanAttributionValue(value: string | undefined): string | undefined {
 
 const DEFAULT_IMAGE_SRC = "/images/featured_organisms/lanternfish.webp";
 
-const IUCN_BADGE_CLASS: Record<string, string> = {
-	"Least Concern": "border-emerald-500/30 bg-emerald-500/10 text-emerald-600",
-	"Near Threatened": "border-lime-500/30 bg-lime-500/10 text-lime-600",
-	Vulnerable: "border-amber-500/30 bg-amber-500/10 text-amber-600",
-	Endangered: "border-orange-500/30 bg-orange-500/10 text-orange-600",
-	"Critically Endangered": "border-rose-500/30 bg-rose-500/10 text-rose-600",
-	"Data Deficient": "border-base-content/20 bg-base-content/10 text-base-content/70",
-	"Not Evaluated": "border-base-content/20 bg-base-content/10 text-base-content/70"
+const nameFont = Fredoka({ subsets: ["latin"], weight: ["500", "600"], display: "swap" });
+
+type CardAccent = { light: string; mid: string; dark: string; glow: string; dot: string };
+
+/** Card foil colors per IUCN status, so the card's edge doubles as a conservation "rarity" tier. */
+const OCEAN_ACCENT: CardAccent = {
+	light: "#c6e5f8",
+	mid: "#64abdc",
+	dark: "#233d7f",
+	glow: "rgba(100,171,220,0.55)",
+	dot: "#94a3b8"
+};
+
+const IUCN_ACCENT: Record<string, CardAccent> = {
+	"Least Concern": {
+		light: "#bbf7d0",
+		mid: "#34d399",
+		dark: "#047857",
+		glow: "rgba(52,211,153,0.5)",
+		dot: "#34d399"
+	},
+	"Near Threatened": {
+		light: "#ecfccb",
+		mid: "#a3e635",
+		dark: "#4d7c0f",
+		glow: "rgba(163,230,53,0.5)",
+		dot: "#a3e635"
+	},
+	Vulnerable: {
+		light: "#fef3c7",
+		mid: "#fbbf24",
+		dark: "#b45309",
+		glow: "rgba(251,191,36,0.55)",
+		dot: "#fbbf24"
+	},
+	Endangered: {
+		light: "#fed7aa",
+		mid: "#fb923c",
+		dark: "#c2410c",
+		glow: "rgba(251,146,60,0.55)",
+		dot: "#fb923c"
+	},
+	"Critically Endangered": {
+		light: "#fecdd3",
+		mid: "#fb7185",
+		dark: "#be123c",
+		glow: "rgba(251,113,133,0.6)",
+		dot: "#fb7185"
+	},
+	"Extinct in the Wild": {
+		light: "#e9d5ff",
+		mid: "#a78bfa",
+		dark: "#5b21b6",
+		glow: "rgba(167,139,250,0.55)",
+		dot: "#a78bfa"
+	},
+	Extinct: {
+		light: "#e9d5ff",
+		mid: "#a78bfa",
+		dark: "#5b21b6",
+		glow: "rgba(167,139,250,0.55)",
+		dot: "#a78bfa"
+	}
 };
 
 /** GBIF `distributions[].threatStatus` vocabulary, ordered from least to most severe. */
@@ -328,10 +384,10 @@ export default function FeaturedOrganisms({ spotlights }: { spotlights: Spotligh
  * because Tailwind only generates classes it can find as complete strings in the source.
  */
 function getDescriptionTextSize(description: string): string {
-	if (description.length <= 110) return "text-[6cqw]";
-	if (description.length <= 160) return "text-[5cqw]";
-	if (description.length <= 230) return "text-[4.2cqw]";
-	return "text-[3.6cqw]";
+	if (description.length <= 130) return "text-[6cqw]";
+	if (description.length <= 190) return "text-[5cqw]";
+	if (description.length <= 250) return "text-[4.4cqw]";
+	return "text-[3.8cqw]";
 }
 
 function SelectedOrganismCard({
@@ -347,6 +403,7 @@ function SelectedOrganismCard({
 	const commonName = resolvedCommonName;
 	const scientificName = getScientificName(spotlight.taxonomy);
 	const imageSrc = spotlight.imageFileUrl_ODE || DEFAULT_IMAGE_SRC;
+	const accent = IUCN_ACCENT[iucnStatus ?? ""] ?? OCEAN_ACCENT;
 	const imageAttribution = getImageAttributionDetails(spotlight);
 	const taxonomyHref = exploreUrl({ table: "taxonomy", taxonomy: spotlight.taxonomy });
 
@@ -368,92 +425,193 @@ function SelectedOrganismCard({
 			 * daisyUI hover-3d tilts its first child using the 8 empty hover-zone divs layered on top,
 			 * so nothing inside the card face can be clickable, hoverable, or scrollable.
 			 */}
-			<div className="hover-3d z-2 w-full">
+			<div className="hover-3d group z-2 w-full max-w-md">
 				{/*
-				 * The trading-card look is built from stacked frames: outer stock border ->
-				 * inner frame -> art frame -> text-box frame, plus gradient "gloss" overlays.
+				 * The card is a container query root with a fixed 5:7 ratio, and everything inside is sized in cqw
+				 * (% of the card's width). The whole card therefore scales as one piece, so every card has the same
+				 * proportions at any screen size. Colors are fixed (not theme tokens) so it reads as a physical card
+				 * in both light and dark mode.
 				 */}
-				<div className="relative w-full overflow-hidden rounded-2xl border-[5px] border-primary/75 bg-linear-to-br from-base-200/82 via-base-100/92 to-base-200/80 p-2 shadow-[0_14px_45px_-12px_rgba(0,0,0,0.6)] sm:p-2.5">
-					{/* Holo-like shading in ODE blues only (no white), kept subtle. */}
-					<div className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(125%_76%_at_50%_-4%,rgba(100,171,220,0.14),transparent_52%),radial-gradient(120%_70%_at_8%_0%,rgba(35,61,127,0.11),transparent_55%),radial-gradient(95%_70%_at_92%_8%,rgba(14,165,233,0.09),transparent_58%),radial-gradient(78%_60%_at_85%_96%,rgba(100,171,220,0.1),transparent_60%)]" />
-					<div className="pointer-events-none absolute inset-0 z-0 bg-[linear-gradient(135deg,transparent_0%,rgba(35,61,127,0.05)_30%,transparent_52%,rgba(100,171,220,0.08)_78%,rgba(56,189,248,0.08)_92%,transparent_100%)] opacity-55" />
+				<div className="@container aspect-5/7 w-full">
+					{/* Foil frame: the card's outer edge, tinted by IUCN status like a rarity tier. */}
+					<div
+						className="h-full w-full rounded-[5.5cqw] p-[1.8cqw]"
+						style={{
+							background: `linear-gradient(145deg, ${accent.light} 0%, ${accent.mid} 22%, ${accent.dark} 48%, ${accent.mid} 74%, ${accent.light} 100%)`,
+							boxShadow: `0 14px 45px -12px rgba(0,0,0,0.6), 0 0 32px -8px ${accent.glow}`
+						}}
+					>
+						{/* Hairline between the foil and the card face. */}
+						<div className="h-full w-full rounded-[4.2cqw] bg-[#040a1a] p-[0.45cqw]">
+							{/* Card face: deep-ocean gradient. */}
+							<div className="relative h-full w-full overflow-hidden rounded-[3.8cqw] bg-[linear-gradient(180deg,#14306b_0%,#0b1c47_42%,#060d24_100%)]">
+								{/* Backdrop: soft light from the top, drifting bubbles, and waves along the bottom. */}
+								<svg
+									viewBox="0 0 100 140"
+									preserveAspectRatio="xMidYMid slice"
+									className="pointer-events-none absolute inset-0 h-full w-full"
+									aria-hidden
+								>
+									<defs>
+										<radialGradient id="spotlight-card-glow" cx="50%" cy="0%" r="75%">
+											<stop offset="0%" stopColor="#64abdc" stopOpacity="0.38" />
+											<stop offset="100%" stopColor="#64abdc" stopOpacity="0" />
+										</radialGradient>
+									</defs>
+									<rect width="100" height="140" fill="url(#spotlight-card-glow)" />
+									<g fill="none" stroke="#7dbae5" strokeWidth="0.35" opacity="0.28">
+										<path d="M0 121 Q12.5 115 25 121 T50 121 T75 121 T100 121" />
+										<path d="M0 127 Q12.5 121 25 127 T50 127 T75 127 T100 127" />
+										<path d="M0 133 Q12.5 127 25 133 T50 133 T75 133 T100 133" />
+									</g>
+									<g fill="none" stroke="#ffffff" strokeWidth="0.3" opacity="0.35">
+										<circle cx="6" cy="38" r="1.6" />
+										<circle cx="94" cy="52" r="1" />
+										<circle cx="92" cy="28" r="2.2" />
+										<circle cx="4" cy="86" r="1.2" />
+										<circle cx="96" cy="98" r="1.8" />
+										<circle cx="9" cy="114" r="1.4" />
+										<circle cx="88" cy="112" r="1" />
+									</g>
+								</svg>
 
-					{/* Centered top notch tab, connected to top border. */}
-					<div className="absolute left-1/2 top-0 z-20 -translate-x-1/2 -translate-y-px">
-						<div className="bg-primary/75 p-0.5 [clip-path:polygon(0_0,100%_0,100%_76%,92%_100%,8%_100%,0_76%)]">
-							<div className="bg-base-200/92 px-5 py-px [clip-path:polygon(0_0,100%_0,100%_76%,92%_100%,8%_100%,0_76%)]">
-								<span className="text-[11px] font-semibold text-primary/90">oceandnaexplorer.org</span>
-							</div>
-						</div>
-					</div>
+								<div className="relative z-10 flex h-full flex-col gap-[2.2cqw] p-[3cqw]">
+									{/* Name plate: common name + scientific name (left), ODE logo medallion (right). */}
+									<div
+										className="relative flex shrink-0 items-center gap-[2.5cqw] overflow-hidden rounded-[2.2cqw] border border-l-[1cqw] border-white/20 px-[3cqw] py-[1.8cqw] shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_0.6cqw_1.6cqw_rgba(0,0,0,0.35)]"
+										style={{
+											background: "linear-gradient(105deg, #1f4797 0%, #183a80 50%, #11295c 100%)",
+											borderLeftColor: accent.mid
+										}}
+									>
+										<div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-white/15 to-transparent" />
+										<div className="relative min-w-0 flex-1">
+											<h3
+												className={`${nameFont.className} truncate text-[6.6cqw] font-semibold leading-[1.1] text-white [text-shadow:0_0.3cqw_0_rgba(0,0,0,0.45)]`}
+											>
+												{commonName}
+											</h3>
+											<p className="truncate text-[3.8cqw] italic leading-snug text-[#a9d2f0]">{scientificName}</p>
+										</div>
+										<div
+											className="relative flex h-[12.5cqw] w-[12.5cqw] shrink-0 items-center justify-center rounded-full p-[0.5cqw]"
+											style={{
+												background: `linear-gradient(145deg, ${accent.light}, ${accent.mid} 55%, ${accent.dark})`,
+												boxShadow: `0 0 2.4cqw -0.4cqw ${accent.glow}`
+											}}
+										>
+											<Image
+												src="/images/ode_logo_clean.svg"
+												alt=""
+												width={40}
+												height={40}
+												className="h-full w-full rounded-full bg-[#0a1a42]"
+											/>
+										</div>
+									</div>
 
-					{/* Inner frame (the card's second line). */}
-					<div className="relative z-10 flex flex-col gap-2.5 rounded-xl p-3 pt-6 sm:p-3.5 sm:pt-6">
-						{/* Header: name + scientific name (left), ODE logo emblem (right). */}
-						<div className="flex items-start justify-between gap-2">
-							<div className="min-w-0 flex-1">
-								<h3 className="truncate text-xl font-extrabold leading-tight text-base-content sm:text-2xl">
-									{commonName}
-								</h3>
-								<p className="mt-0.5 truncate text-sm italic leading-snug text-base-content/60">{scientificName}</p>
-							</div>
-							<Image
-								src="/images/ode_logo_clean.svg"
-								alt=""
-								width={40}
-								height={40}
-								className="h-9 w-9 shrink-0 sm:h-10 sm:w-10"
-							/>
-						</div>
+									{/* Art window: foil-edged, with viewfinder corners, the IUCN status, and the specimen number. */}
+									<div
+										className="aspect-video w-full shrink-0 rounded-[2cqw] p-[0.6cqw]"
+										style={{
+											background: `linear-gradient(135deg, ${accent.light}, ${accent.mid} 45%, ${accent.dark})`
+										}}
+									>
+										<div className="relative h-full w-full overflow-hidden rounded-[1.5cqw] bg-black/50">
+											{imageFailed ? (
+												<div className="absolute inset-0 flex items-center justify-center bg-linear-to-br from-sky-900/70 to-indigo-900/70 text-[14cqw] font-semibold text-white/85">
+													{commonName.charAt(0).toUpperCase()}
+												</div>
+											) : (
+												<Image
+													src={imageSrc}
+													alt={commonName}
+													fill
+													sizes="(max-width: 1024px) 100vw, 420px"
+													className="object-cover object-center"
+													onError={() => setImageFailed(true)}
+												/>
+											)}
+											{/* Vignette and a glass glare across the top-left. */}
+											<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_100%_at_50%_40%,transparent_55%,rgba(2,8,26,0.55)_100%),linear-gradient(120deg,rgba(255,255,255,0.16)_0%,transparent_35%)]" />
+											<span className="pointer-events-none absolute left-[1.6cqw] top-[1.6cqw] h-[3cqw] w-[3cqw] border-l-[0.4cqw] border-t-[0.4cqw] border-white/70" />
+											<span className="pointer-events-none absolute right-[1.6cqw] top-[1.6cqw] h-[3cqw] w-[3cqw] border-r-[0.4cqw] border-t-[0.4cqw] border-white/70" />
+											<span className="pointer-events-none absolute bottom-[1.6cqw] left-[1.6cqw] h-[3cqw] w-[3cqw] border-b-[0.4cqw] border-l-[0.4cqw] border-white/70" />
+											<span className="pointer-events-none absolute bottom-[1.6cqw] right-[1.6cqw] h-[3cqw] w-[3cqw] border-b-[0.4cqw] border-r-[0.4cqw] border-white/70" />
+											<div
+												className={`${nameFont.className} absolute bottom-[2.2cqw] left-[5.6cqw] flex items-center gap-[1.4cqw] rounded-full bg-black/60 px-[2.4cqw] py-[1cqw] text-[3.2cqw] leading-none text-white backdrop-blur-sm`}
+											>
+												<span className="text-white/60">IUCN</span>
+												<span
+													className="h-[2cqw] w-[2cqw] rounded-full"
+													style={{ backgroundColor: accent.dot, boxShadow: `0 0 1.6cqw ${accent.dot}` }}
+												/>
+												<span>{iucnStatus ?? "Loading..."}</span>
+											</div>
+											<div
+												className={`${nameFont.className} absolute right-[5.6cqw] top-[2.2cqw] rounded-full bg-black/60 px-[2.4cqw] py-[1cqw] text-[3cqw] leading-none text-white/80 backdrop-blur-sm`}
+											>
+												No. {String(spotlight.id).padStart(3, "0")}
+											</div>
+										</div>
+									</div>
 
-						{/* Card art window (framed + beveled; kept short so the text box breathes). */}
-						<div className="relative aspect-3/2 w-full overflow-hidden rounded-lg border-2 border-primary/75 bg-base-300/40 shadow-[inset_0_2px_12px_rgba(0,0,0,0.35)]">
-							{imageFailed ? (
-								<div className="absolute inset-0 flex items-center justify-center bg-linear-to-br from-sky-900/70 to-indigo-900/70 text-5xl font-semibold text-white/85">
-									{commonName.charAt(0).toUpperCase()}
+									{/*
+									 * Description box (the "attack text" area). It takes all the height the other parts leave over, so it
+									 * is the same size for every spotlight. Shorter descriptions get larger text so they fill it, longer
+									 * ones get smaller text. overflow-hidden only matters for legacy descriptions over the length limit,
+									 * so one oversized description can't push the art and footer out of the card.
+									 */}
+									<div className="relative min-h-0 flex-1 rounded-[2.2cqw] bg-linear-to-b from-[#f6fafe] to-[#d3e5f3] shadow-[inset_0_0_0_0.4cqw_rgba(255,255,255,0.75),inset_0_1px_5px_rgba(15,23,42,0.3)]">
+										{/* Faint ODE logo watermark behind the text. */}
+										<div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[2.2cqw]">
+											<Image
+												src="/images/ode_logo_clean.svg"
+												alt=""
+												width={120}
+												height={120}
+												className="absolute bottom-[-6cqw] right-[-6cqw] h-[38cqw] w-[38cqw] opacity-[0.08]"
+											/>
+										</div>
+										<div
+											className={`${nameFont.className} absolute left-[3.5cqw] top-0 z-10 -translate-y-1/2 rounded-full px-[2.6cqw] py-[0.9cqw] text-[2.6cqw] font-semibold uppercase leading-none tracking-widest text-[#06122e] shadow-[0_0.3cqw_1cqw_rgba(0,0,0,0.4)]`}
+											style={{ background: `linear-gradient(90deg, ${accent.light}, ${accent.mid})` }}
+										>
+											Field notes
+										</div>
+										<div className="relative h-full overflow-hidden p-[3cqw] pt-[3.4cqw]">
+											<p
+												className={`wrap-break-word leading-[1.4] text-[#0f1d3d] ${getDescriptionTextSize(spotlight.description)}`}
+											>
+												{spotlight.description}
+											</p>
+										</div>
+									</div>
+
+									{/* Footer: source project (left), website (right). */}
+									<div className="flex shrink-0 items-center justify-between gap-[2cqw] px-[1cqw] text-[3.2cqw] leading-none">
+										<span className="truncate text-[#a9d2f0]">
+											<span
+												className={`${nameFont.className} mr-[1.2cqw] text-[2.6cqw] font-semibold uppercase tracking-widest`}
+												style={{ color: accent.light }}
+											>
+												Project
+											</span>
+											<span className="font-semibold text-white/90">{spotlight.project_id}</span>
+										</span>
+										{/* QR code placeholder: taxonomy-page QR link will render here later. */}
+										<span
+											className={`${nameFont.className} shrink-0 font-medium`}
+											style={{ color: accent.light }}
+										>
+											oceandnaexplorer.org
+										</span>
+									</div>
 								</div>
-							) : (
-								<Image
-									src={imageSrc}
-									alt={commonName}
-									fill
-									sizes="(max-width: 1024px) 100vw, 420px"
-									className="object-cover object-center"
-									onError={() => setImageFailed(true)}
-								/>
-							)}
-						</div>
 
-						{/* IUCN status strip. */}
-						<div className="flex items-center gap-2">
-							<span className="text-xs font-semibold text-base-content/60">IUCN status</span>
-							<span
-								className={[
-									"inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold",
-									IUCN_BADGE_CLASS[iucnStatus ?? ""] ?? IUCN_BADGE_CLASS["Not Evaluated"]
-								].join(" ")}
-							>
-								{iucnStatus ?? "Loading..."}
-							</span>
-						</div>
-
-						{/*
-						 * Description box (the "attack text" area). It is a container query root, so sizes are in cqw
-						 * (% of this box's content width) and scale with the card. The box is the same size for every
-						 * spotlight; shorter descriptions get larger text so they fill it, longer ones get smaller text.
-						 */}
-						<div className="@container rounded-lg border border-base-content/10 bg-base-100/60 p-3">
-							<p className={`h-[38cqw] leading-normal text-base-content/85 ${getDescriptionTextSize(spotlight.description)}`}>
-								{spotlight.description}
-							</p>
-						</div>
-
-						{/* Footer: source project + reserved QR spot. */}
-						<div className="flex items-center justify-between gap-2 border-t border-base-content/10 pt-2">
-							<span className="truncate text-xs text-base-content/60">
-								Project: <span className="font-semibold text-base-content/80">{spotlight.project_id}</span>
-							</span>
-							{/* QR code placeholder: taxonomy-page QR link will render here later. */}
+								{/* Holographic sheen that sweeps across the card on hover. */}
+								<div className="pointer-events-none absolute inset-0 z-20 bg-[linear-gradient(115deg,transparent_20%,rgba(255,60,170,0.4)_34%,rgba(60,220,255,0.42)_48%,rgba(255,235,80,0.36)_62%,transparent_76%)] bg-size-[300%_300%] bg-position-[0%_0%] opacity-0 mix-blend-color-dodge transition-[background-position,opacity] duration-1000 group-hover:bg-position-[100%_100%] group-hover:opacity-100" />
+							</div>
 						</div>
 					</div>
 				</div>
