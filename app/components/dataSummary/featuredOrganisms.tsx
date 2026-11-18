@@ -322,6 +322,18 @@ export default function FeaturedOrganisms({ spotlights }: { spotlights: Spotligh
 	);
 }
 
+/**
+ * Text size tier for the description box, chosen by length. Each cutoff sits below the number of
+ * characters that tier's box can hold, so the text always fits. Class names are written out in full
+ * because Tailwind only generates classes it can find as complete strings in the source.
+ */
+function getDescriptionTextSize(description: string): string {
+	if (description.length <= 110) return "text-[6cqw]";
+	if (description.length <= 160) return "text-[5cqw]";
+	if (description.length <= 230) return "text-[4.2cqw]";
+	return "text-[3.6cqw]";
+}
+
 function SelectedOrganismCard({
 	spotlight,
 	resolvedCommonName
@@ -425,9 +437,15 @@ function SelectedOrganismCard({
 							</span>
 						</div>
 
-						{/* Description box (the "attack text" area). Fixed height + clamp so every card is the same size. */}
-						<div className="rounded-lg border border-base-content/10 bg-base-100/60 p-3">
-							<p className="line-clamp-6 h-34 text-sm leading-relaxed text-base-content/85">{spotlight.description}</p>
+						{/*
+						 * Description box (the "attack text" area). It is a container query root, so sizes are in cqw
+						 * (% of this box's content width) and scale with the card. The box is the same size for every
+						 * spotlight; shorter descriptions get larger text so they fill it, longer ones get smaller text.
+						 */}
+						<div className="@container rounded-lg border border-base-content/10 bg-base-100/60 p-3">
+							<p className={`h-[38cqw] leading-normal text-base-content/85 ${getDescriptionTextSize(spotlight.description)}`}>
+								{spotlight.description}
+							</p>
 						</div>
 
 						{/* Footer: source project + reserved QR spot. */}

@@ -10,7 +10,7 @@ import submitSpotlightAction from "../../../actions/taxonomySpotlight/submitSpot
 import type { TaxonomySpotlightPartial } from "@/prisma/generated/zod";
 import type { ImageWithRelations } from "@/prismaImages/generated/zod";
 import Link from "next/link";
-import { getSubmissionFileName } from "@/app/helpers/utils";
+import { getSubmissionFileName, MAX_SPOTLIGHT_DESCRIPTION_LENGTH } from "@/app/helpers/utils";
 import ProjectCoverPhotoPreview from "../../explore/ProjectCoverPhotoPreview";
 import { useRouter } from "next/navigation";
 
@@ -219,9 +219,11 @@ export default function SpotlightSubmitForm({
 						name="description"
 						className={`textarea h-24${newSpotlight ? "" : " hidden"}`}
 						placeholder="Description"
+						maxLength={MAX_SPOTLIGHT_DESCRIPTION_LENGTH}
 						disabled={!newSpotlight}
 						required={newSpotlight}
 					/>
+					<p className="label">Max {MAX_SPOTLIGHT_DESCRIPTION_LENGTH} characters</p>
 
 					<textarea
 						className={`textarea h-24${newSpotlight ? " hidden" : ""}`}

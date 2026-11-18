@@ -388,6 +388,8 @@ export function getTextColorHex(hex: string) {
 	return r * 0.299 + g * 0.587 + b * 0.114 > 186 ? "black" : "white";
 }
 
+// reasonable limit for taxonomy spotlight description limit, so they fit on the trading card
+export const MAX_SPOTLIGHT_DESCRIPTION_LENGTH = 330;
 export const MAX_UNCOMPRESSED_LENGTH = 500;
 export const COMPRESSION_FORMAT = "compressed/lz-string";
 export function compressURIComponent(str: string) {

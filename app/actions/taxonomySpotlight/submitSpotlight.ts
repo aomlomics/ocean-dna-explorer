@@ -15,6 +15,7 @@ import {
 } from "@/prismaImages/generated/zod";
 import type { NetworkPacket } from "@/types/globals";
 import { AppError, GLOBAL_SERVER_ERROR, RolePermissions } from "@/types/objects";
+import { MAX_SPOTLIGHT_DESCRIPTION_LENGTH } from "@/app/helpers/utils";
 import { auth } from "@clerk/nextjs/server";
 import type { PrismaPromise } from "@prisma/client/runtime/client";
 import { del } from "@vercel/blob";
@@ -34,6 +35,14 @@ export default async function submitSpotlightAction(
 
 	if (!role || !RolePermissions[role].includes("contribute")) {
 		return { statusMessage: "error", error: "Invalid role." };
+	}
+
+	// Only new spotlights (which come with an image) are checked; reused spotlights carry over their existing description.
+	if (image && spotlight.description && spotlight.description.length > MAX_SPOTLIGHT_DESCRIPTION_LENGTH) {
+		return {
+			statusMessage: "error",
+			error: `Description must be ${MAX_SPOTLIGHT_DESCRIPTION_LENGTH} characters or fewer.`
+		};
 	}
 
 	let deleteImageOnError = false;
