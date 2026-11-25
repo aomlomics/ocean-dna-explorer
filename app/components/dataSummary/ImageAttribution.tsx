@@ -56,7 +56,7 @@ function LinkLine({ href, children }: { href: string; children: ReactNode }) {
 	);
 }
 
-/** Photo icon that shows the image's credit and license details in a popover on hover. */
+//photo icon, shows the image's credit and license in a popover on hover
 export function ImageAttributionIcon({
 	attribution,
 	fallbackTitle

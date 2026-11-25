@@ -1,4 +1,4 @@
-/** GBIF `distributions[].threatStatus` vocabulary, ordered from least to most severe. */
+//gbif distributions[].threatStatus values, ordered from least to most severe
 const GBIF_THREAT_LABELS: [string, string][] = [
 	["NOT_EVALUATED", "Not Evaluated"],
 	["DATA_DEFICIENT", "Data Deficient"],
@@ -21,17 +21,17 @@ type VernacularName = {
 	isPreferredName?: boolean;
 };
 
-// Lookups are cached for the page's lifetime, including misses, so each name is only requested once.
+//lookups (including misses) are cached for the life of the page so each name is only requested once
 const taxonKeyCache = new Map<string, number | null>();
 const commonNameCache = new Map<number, string | null>();
 
-/** Scientific name is the last rank of the taxonomy path (e.g. "...;Mola;Mola_mola;" -> "Mola mola"). */
+//scientific name is the last rank of the taxonomy path ("...;Mola;Mola_mola;" -> "Mola mola")
 export function getScientificName(taxonomy: string): string {
 	const lastRank = taxonomy.split(";").findLast((rank) => rank.trim());
 	return lastRank?.trim().replace(/_/g, " ") || taxonomy;
 }
 
-/** Fetches JSON from the GBIF API, or null if the request fails. */
+//gets json from the gbif api, null if the request fails
 async function gbifGet<T>(path: string): Promise<T | null> {
 	try {
 		const res = await fetch(`https://api.gbif.org/v1${path}`);
@@ -56,7 +56,7 @@ async function getTaxonKey(scientificName: string): Promise<number | null> {
 
 const isEnglish = (language?: string) => /^(english|eng?([-_].*)?)$/i.test(language?.trim() ?? "");
 
-/** Prefers names GBIF marks as preferred, then ones from English-speaking countries, then plain Latin letters. */
+//prefers names gbif marks as preferred, then english speaking countries, then plain latin letters
 function scoreVernacularName(row: VernacularName): number {
 	return (
 		(row.preferred || row.isPreferredName ? 40 : 0) +
@@ -65,7 +65,7 @@ function scoreVernacularName(row: VernacularName): number {
 	);
 }
 
-/** Best English common name GBIF has for the scientific name, or null. */
+//best english common name gbif has for the scientific name, or null
 export async function fetchGbifCommonName(scientificName: string): Promise<string | null> {
 	const taxonKey = await getTaxonKey(scientificName);
 	if (!taxonKey) return null;
@@ -81,7 +81,7 @@ export async function fetchGbifCommonName(scientificName: string): Promise<strin
 	return commonNameCache.get(taxonKey) ?? null;
 }
 
-/** Most severe IUCN category GBIF reports for the scientific name, or null if none. */
+//most severe iucn category gbif reports for the scientific name, or null if none
 export async function fetchGbifIucnStatus(scientificName: string): Promise<string | null> {
 	const taxonKey = await getTaxonKey(scientificName);
 	if (!taxonKey) return null;

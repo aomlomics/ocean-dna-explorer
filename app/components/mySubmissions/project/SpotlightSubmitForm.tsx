@@ -66,7 +66,7 @@ export default function SpotlightSubmitForm({
 		let image;
 		if (newSpotlight) {
 			//new spotlight
-			const imageFile = getImageFile(form)!;
+			const imageFile = (await getImageFile(form))!;
 			if (!imageFile.type.startsWith("image")) {
 				setErrorMessage("Image file must have type image/*");
 				errorRef.current?.showModal();

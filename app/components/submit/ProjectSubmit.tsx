@@ -91,7 +91,7 @@ export default function ProjectSubmit() {
 		const sampleFile = (event.currentTarget.elements.namedItem("sample") as HTMLInputElement).files!.item(0)!;
 		const libraryFile = (event.currentTarget.elements.namedItem("library") as HTMLInputElement).files!.item(0)!;
 
-		const imageFile = getImageFile(form);
+		const imageFile = await getImageFile(form);
 		let imageInfo;
 		if (imageFile) {
 			if (!imageFile.type.startsWith("image")) {

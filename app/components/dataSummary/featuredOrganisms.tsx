@@ -7,19 +7,13 @@ import "react-photo-album/masonry.css";
 import { fetchGbifCommonName, getScientificName } from "@/app/helpers/gbif";
 import SpotlightCard, { DEFAULT_SPOTLIGHT_IMAGE, type SpotlightWithImage } from "./SpotlightCard";
 
-/**
- * react-photo-album photo shape, extended with the full spotlight so a click
- * handler can recover the original data object from the clicked photo.
- */
+//photo shape for react-photo-album, with the full spotlight attached so a click can get the data back
 type OrganismPhoto = Photo & { spotlight: SpotlightWithImage };
 
 type PhotoSize = { width: number; height: number };
 
-/**
- * Map spotlight data into the photo format the library accepts. The Image table
- * has no intrinsic image dimensions, so each tile starts as a square 800x800 and
- * switches to its measured size once the image has loaded in the browser.
- */
+//maps spotlights into the format the grid library accepts
+//the Image table has no dimensions, so tiles start as 800x800 squares and switch to the measured size once the image loads
 function toOrganismPhotos(spotlights: SpotlightWithImage[], sizesById: Record<number, PhotoSize>): OrganismPhoto[] {
 	return spotlights.map((spotlight) => ({
 		key: String(spotlight.id),
@@ -31,8 +25,8 @@ function toOrganismPhotos(spotlights: SpotlightWithImage[], sizesById: Record<nu
 	}));
 }
 
-// Responsive masonry column count, driven by the library's measured container width.
-// The grid now lives in a 2/3-width column, so we lean toward more, smaller tiles.
+//column count based on the width of the grid container
+//grid is in a 3/5 width column, so lean toward more, smaller tiles
 function masonryColumns(containerWidth: number): number {
 	if (containerWidth < 400) return 2;
 	if (containerWidth < 600) return 3;
@@ -41,27 +35,25 @@ function masonryColumns(containerWidth: number): number {
 }
 
 export default function FeaturedOrganisms({ spotlights }: { spotlights: SpotlightWithImage[] }) {
-	// `null` until the user picks a tile; the detail panel falls back to `activeOrganism` below.
+	//null until a tile is picked, the detail panel falls back to activeOrganism below
 	const [selectedOrganism, setSelectedOrganism] = useState<SpotlightWithImage | null>(null);
 	const [gbifCommonNamesById, setGbifCommonNamesById] = useState<Record<number, string>>({});
 	const [sizesById, setSizesById] = useState<Record<number, PhotoSize>>({});
 
-	// Map the spotlight data into react-photo-album's photo shape.
+	//spotlights in the shape react-photo-album wants
 	const photos = useMemo(() => toOrganismPhotos(spotlights, sizesById), [spotlights, sizesById]);
 
-	// Pick a random default once on the client so the detail panel is never empty.
-	// Must be an effect: Math.random() during render fails the purity lint, and during SSR
-	// it would mismatch the server HTML and the browser HTML.
+	//pick a random default so the detail panel is never empty
+	//has to be an effect, Math.random() in render fails the purity lint and would mismatch the server html
 	useEffect(() => {
 		// eslint-disable-next-line react-hooks/set-state-in-effect
 		setSelectedOrganism((current) => current ?? spotlights[Math.floor(Math.random() * spotlights.length)]!);
 	}, []);
 
-	// The spotlight shown in the detail panel. Falls back to the first entry during the
-	// brief pre-mount window before the random default is applied.
+	//spotlight shown in the detail panel, the first one until the random default is set
 	const activeOrganism = selectedOrganism ?? spotlights[0]!;
 
-	// Spotlights without a submitted common name get one from GBIF.
+	//spotlights without a common name get one from gbif
 	useEffect(() => {
 		let cancelled = false;
 		spotlights
@@ -79,9 +71,8 @@ export default function FeaturedOrganisms({ spotlights }: { spotlights: Spotligh
 		return spotlight.commonName?.trim() || gbifCommonNamesById[spotlight.id] || getScientificName(spotlight.taxonomy);
 	}
 
-	// Custom image renderer: inject the native Next.js Image into each masonry slot.
-	// react-photo-album measures and sizes every tile for us, so we render the Image
-	// with `fill` inside a relative, aspect-ratio box and let it cover the slot.
+	//renders the next Image inside each masonry slot
+	//the library sizes every tile, so the Image uses fill inside a relative aspect-ratio box and covers the slot
 	function renderOrganismImage(
 		{ alt, sizes }: RenderImageProps,
 		{ photo, width, height }: RenderImageContext<OrganismPhoto>
@@ -108,7 +99,7 @@ export default function FeaturedOrganisms({ spotlights }: { spotlights: Spotligh
 						setSizesById((prev) => (prev[id] ? prev : { ...prev, [id]: { width, height } }));
 					}}
 				/>
-				{/* Always-visible common name across the bottom of every grid tile. */}
+				{/* common name across the bottom of every tile */}
 				<div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 via-black/40 to-transparent px-2 pb-1.5 pt-6">
 					<p className="truncate text-center text-xs font-semibold text-white">{label}</p>
 				</div>
@@ -118,8 +109,8 @@ export default function FeaturedOrganisms({ spotlights }: { spotlights: Spotligh
 
 	return (
 		<div className="flex flex-col gap-6 lg:flex-row">
-			{/* Left: the trading card, centered against the fixed-height photo grid. */}
-			<div className="lg:w-1/3 lg:self-center">
+			{/* left: trading card, centered against the photo grid */}
+			<div className="lg:w-2/5 lg:self-center">
 				<SpotlightCard
 					key={activeOrganism.id}
 					spotlight={activeOrganism}
@@ -127,10 +118,10 @@ export default function FeaturedOrganisms({ spotlights }: { spotlights: Spotligh
 				/>
 			</div>
 
-			{/* Right: the masonry grid (master list). */}
-			<div className="lg:w-2/3">
+			{/* right: masonry grid */}
+			<div className="lg:w-3/5">
 				<div className="rounded-2xl bg-base-200 p-3 shadow-sm md:p-4">
-					{/* Padding on all sides leaves room for the selected tile's ring, which the scroll box would otherwise clip. */}
+					{/* padding leaves room for the selected tile's ring, the scroll box would clip it otherwise */}
 					<div className="h-[75vh] overflow-y-auto p-1">
 						<MasonryPhotoAlbum
 							photos={photos}

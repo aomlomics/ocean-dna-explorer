@@ -43,7 +43,7 @@ export default function AddImageButton({
 		setLoading(true);
 
 		const form = event.currentTarget;
-		const imageFile = getImageFile(form)!;
+		const imageFile = (await getImageFile(form))!;
 		if (!imageFile.type.startsWith("image")) {
 			setError("Image file must have type image/*");
 		}

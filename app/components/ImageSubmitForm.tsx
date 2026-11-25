@@ -201,8 +201,70 @@ export default function ImageSubmitForm({
 	);
 }
 
-export function getImageFile(form: HTMLFormElement) {
-	return form.imageFile.files[0] as File | undefined;
+//alpha (0-255) at or below this counts as empty, so near invisible pixels dont block the trim
+const TRIM_ALPHA_THRESHOLD = 10;
+//skip huge images so reading every pixel cant run the browser out of memory
+const TRIM_MAX_PIXELS = 50_000_000;
+
+//crops fully transparent edges off a png, otherwise they show up as bars in the photo grid and on the card
+//returns the original file if theres nothing to trim or anything goes wrong
+async function trimTransparentMargins(file: File): Promise<File> {
+	//png only, re-encoding jpeg / webp would lose quality
+	if (file.type !== "image/png") return file;
+
+	try {
+		const bitmap = await createImageBitmap(file);
+		const { width, height } = bitmap;
+		if (width * height > TRIM_MAX_PIXELS) return file;
+
+		//offscreen canvas, only used to read the pixels
+		const canvas = document.createElement("canvas");
+		canvas.width = width;
+		canvas.height = height;
+		const context = canvas.getContext("2d", { willReadFrequently: true })!;
+		context.drawImage(bitmap, 0, 0);
+		const { data } = context.getImageData(0, 0, width, height);
+
+		//box around every pixel that isnt transparent (4 bytes per pixel: R, G, B, A)
+		let left = width;
+		let top = height;
+		let right = -1;
+		let bottom = -1;
+		for (let y = 0; y < height; y++) {
+			for (let x = 0; x < width; x++) {
+				if (data[(y * width + x) * 4 + 3]! > TRIM_ALPHA_THRESHOLD) {
+					if (x < left) left = x;
+					if (x > right) right = x;
+					if (y < top) top = y;
+					if (y > bottom) bottom = y;
+				}
+			}
+		}
+
+		//fully transparent image, or no edges to remove
+		if (right < 0 || (left === 0 && top === 0 && right === width - 1 && bottom === height - 1)) return file;
+
+		//second canvas with only the cropped part
+		const trimmedWidth = right - left + 1;
+		const trimmedHeight = bottom - top + 1;
+		const trimmedCanvas = document.createElement("canvas");
+		trimmedCanvas.width = trimmedWidth;
+		trimmedCanvas.height = trimmedHeight;
+		trimmedCanvas
+			.getContext("2d")!
+			.drawImage(canvas, left, top, trimmedWidth, trimmedHeight, 0, 0, trimmedWidth, trimmedHeight);
+
+		const blob = await new Promise<Blob | null>((resolve) => trimmedCanvas.toBlob(resolve, "image/png"));
+		return blob ? new File([blob], file.name, { type: "image/png" }) : file;
+	} catch {
+		//upload the original if anything goes wrong
+		return file;
+	}
+}
+
+export async function getImageFile(form: HTMLFormElement) {
+	const file = form.imageFile.files[0] as File | undefined;
+	return file && (await trimTransparentMargins(file));
 }
 
 export function getImageFromForm(
