@@ -4,48 +4,106 @@ import Image from "next/image";
 import { trustedPrisma } from "@/app/helpers/prisma";
 import AssayPhyloPic from "@/app/components/assay/AssayPhyloPic";
 import DashCard, { DashCardInfoButton, type DashCardInfo } from "../dataSummary/DashCard";
-import { AnalysisIcon, AssayIcon, ProjectIcon, TrustedIcon, UntrustedIcon } from "@/app/components/icons";
+import { AnalysisIcon, AssayIcon, ProjectIcon } from "@/app/components/icons";
 import { exploreUrl } from "@/app/helpers/utils";
-import SubmissionPager, { type SubmissionEntry } from "@/app/components/home/SubmissionPager";
+import SubmissionPager from "@/app/components/home/SubmissionPager";
+import AnalysisPager from "@/app/components/home/AnalysisPager";
+
+// How many of the newest projects can be paged through.
+const LATEST_PROJECT_COUNT = 10;
+// Caps keep every slide a similar height so the page below doesn't jump while paging.
+const MAX_ASSAYS_SHOWN = 6;
+// How many analysis rows show per page in a project's analyses card.
+const ANALYSES_PER_PAGE = 5;
+
+const submissionOrder = [{ dateSubmitted: "desc" as const }, { id: "desc" as const }];
 
 function formatSubmitted(date: Date) {
-	return new Date(date).toLocaleDateString(undefined, {
+	return date.toLocaleDateString("en-US", {
 		month: "short",
 		day: "numeric",
 		year: "numeric"
 	});
 }
 
-function CompactAssayChip({
-	assay_name,
-	target_gene,
-	prominent = false
-}: {
-	assay_name: string;
-	target_gene: string;
-	prominent?: boolean;
-}) {
+// Fetches the newest projects along with their analyses (newest first) in a single query.
+async function getLatestProjects() {
+	return trustedPrisma.project.findMany({
+		orderBy: submissionOrder,
+		take: LATEST_PROJECT_COUNT,
+		select: {
+			project_id: true,
+			project_name: true,
+			institution: true,
+			assay_type: true,
+			dateSubmitted: true,
+			projectDescription: true,
+			imageFileUrl_ODE: true,
+			AssayPreps: {
+				select: {
+					assay_name: true,
+					Assay: { select: { target_gene: true } }
+				}
+			},
+			Analyses: {
+				orderBy: submissionOrder,
+				select: {
+					analysis_run_name: true,
+					assay_name: true,
+					trusted: true,
+					Assay: { select: { target_gene: true } }
+				}
+			}
+		}
+	});
+}
+
+type LatestProject = Awaited<ReturnType<typeof getLatestProjects>>[number];
+
+export default async function DataSummaryHighlights() {
+	const projects = await getLatestProjects();
+
+	return (
+		<section className="w-full space-y-6 pt-10">
+			<h2 className="text-center text-2xl font-semibold leading-tight text-base-content sm:text-3xl">
+				Latest Submissions
+			</h2>
+
+			{projects.length ? (
+				<SubmissionPager slides={projects.map((project) => <ProjectSlide key={project.project_id} project={project} />)} />
+			) : (
+				<EmptySubmissionCard />
+			)}
+		</section>
+	);
+}
+
+// One project with its analyses beside it.
+function ProjectSlide({ project }: { project: LatestProject }) {
+	return (
+		<div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-2 lg:gap-6">
+			<DashCard padding="none" className="h-full" bodyClassName="flex flex-col">
+				<LatestProjectCard project={project} />
+			</DashCard>
+			<DashCard padding="none" className="h-full" bodyClassName="flex flex-col">
+				<ProjectAnalysesCard project={project} />
+			</DashCard>
+		</div>
+	);
+}
+
+function CompactAssayChip({ assay_name, target_gene }: { assay_name: string; target_gene: string }) {
 	return (
 		<Link
 			href={exploreUrl({ table: "assay", assay_name })}
-			className={
-				prominent
-					? "flex w-fit max-w-full items-center gap-2.5 rounded-lg bg-base-300/70 px-2.5 py-2 transition-colors hover:bg-base-300"
-					: "flex w-fit max-w-full items-center gap-2 rounded-lg bg-base-300/60 px-2 py-1.5 transition-colors hover:bg-base-300"
-			}
+			className="flex w-fit max-w-full items-center gap-2 rounded-lg bg-base-300/60 px-2 py-1.5 transition-colors hover:bg-base-300"
 		>
-			<span
-				className={
-					prominent
-						? "relative flex size-12 shrink-0 items-center justify-center"
-						: "relative flex size-8 shrink-0 items-center justify-center"
-				}
-			>
+			<span className="relative flex size-8 shrink-0 items-center justify-center">
 				<Suspense fallback={<span className="loading loading-spinner loading-xs text-primary/60" aria-hidden="true" />}>
 					<AssayPhyloPic assay_name={assay_name} />
 				</Suspense>
 			</span>
-			<span className={prominent ? "text-left text-base leading-snug" : "text-left text-sm leading-snug"}>
+			<span className="text-left text-sm leading-snug">
 				<span className="font-semibold text-base-content">{target_gene}</span>
 				<span className="text-base-content/40"> · </span>
 				<span className="wrap-break-word text-base-content/75">{assay_name}</span>
@@ -54,168 +112,21 @@ function CompactAssayChip({
 	);
 }
 
-const submissionOrder = [{ dateSubmitted: "desc" as const }, { id: "desc" as const }];
-
-const projectSelect = {
-	project_id: true,
-	project_name: true,
-	institution: true,
-	assay_type: true,
-	dateSubmitted: true,
-	projectDescription: true,
-	imageFileUrl_ODE: true,
-	AssayPreps: {
-		select: {
-			assay_name: true,
-			Assay: { select: { target_gene: true } }
-		}
-	}
-} as const;
-
-const analysisSelect = {
-	analysis_run_name: true,
-	project_id: true,
-	assay_name: true,
-	trusted: true,
-	dateSubmitted: true,
-	Assay: { select: { target_gene: true } },
-	Project: { select: { project_name: true, institution: true } }
-} as const;
-
-function projectEntry(project: ProjectProps["project"]): SubmissionEntry {
+function LatestProjectCard({ project }: { project: LatestProject }) {
 	const info: DashCardInfo = {
 		title: "Recent project",
-		description: "Newest projects submitted to ODE, most recent first. The arrows load one older project at a time.",
+		description:
+			"Newest projects submitted to ODE, most recent first. Use the arrows to move to an older project; its analyses are shown alongside.",
 		links: [
 			{ label: "View project", href: exploreUrl({ table: "project", project_id: project.project_id }) },
 			{ label: "Browse all projects", href: "/explore/project" }
 		]
 	};
-	return {
-		kind: "project",
-		dateLabel: formatSubmitted(project.dateSubmitted),
-		dateTime: project.dateSubmitted.toISOString(),
-		card: <LatestProjectCard project={project} info={info} />
-	};
-}
-
-function analysisEntry(analysis: AnalysisProps["analysis"]): SubmissionEntry {
-	const info: DashCardInfo = {
-		title: "Recent analysis",
-		description:
-			"Newest analysis runs submitted to ODE, most recent first. The arrows load one older analysis at a time. Trusted runs have been reviewed by the ODE team.",
-		links: [
-			{
-				label: "View analysis",
-				href: exploreUrl({
-					table: "analysis",
-					project_id: analysis.project_id,
-					analysis_run_name: analysis.analysis_run_name
-				})
-			},
-			{
-				label: "View parent project",
-				href: exploreUrl({ table: "project", project_id: analysis.project_id })
-			},
-			{ label: "Browse all analyses", href: "/explore/analysis" }
-		]
-	};
-	return {
-		kind: "analysis",
-		dateLabel: formatSubmitted(analysis.dateSubmitted),
-		dateTime: analysis.dateSubmitted.toISOString(),
-		card: <LatestAnalysisCard analysis={analysis} info={info} />
-	};
-}
-
-function validOffset(offset: number) {
-	return Number.isInteger(offset) && offset >= 0;
-}
-
-async function readProjectSubmission(offset: number): Promise<SubmissionEntry | null> {
-	if (!validOffset(offset)) return null;
-	const project = await trustedPrisma.project.findFirst({
-		orderBy: submissionOrder,
-		skip: offset,
-		select: projectSelect
-	});
-	return project ? projectEntry(project) : null;
-}
-
-async function readAnalysisSubmission(offset: number): Promise<SubmissionEntry | null> {
-	if (!validOffset(offset)) return null;
-	const analysis = await trustedPrisma.analysis.findFirst({
-		orderBy: submissionOrder,
-		skip: offset,
-		select: analysisSelect
-	});
-	return analysis ? analysisEntry(analysis) : null;
-}
-
-async function loadProjectSubmission(offset: number) {
-	"use server";
-	return readProjectSubmission(offset);
-}
-
-async function loadAnalysisSubmission(offset: number) {
-	"use server";
-	return readAnalysisSubmission(offset);
-}
-
-export default async function DataSummaryHighlights() {
-	const [project, analysis, projectTotal, analysisTotal] = await trustedPrisma.$transaction([
-		trustedPrisma.project.findFirst({
-			orderBy: submissionOrder,
-			select: projectSelect
-		}),
-		trustedPrisma.analysis.findFirst({
-			orderBy: submissionOrder,
-			select: analysisSelect
-		}),
-		trustedPrisma.project.count(),
-		trustedPrisma.analysis.count()
-	]);
-
-	return (
-		<section className="w-full space-y-6 pt-10">
-			<h2 className="text-center text-2xl font-semibold leading-tight text-base-content sm:text-3xl">
-				Latest Submissions
-			</h2>
-
-			<div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-2 lg:gap-6">
-				{project ? (
-					<SubmissionPager initial={projectEntry(project)} total={projectTotal} loadAt={loadProjectSubmission} />
-				) : (
-					<EmptySubmissionCard label="project" />
-				)}
-				{analysis ? (
-					<SubmissionPager initial={analysisEntry(analysis)} total={analysisTotal} loadAt={loadAnalysisSubmission} />
-				) : (
-					<EmptySubmissionCard label="analysis" />
-				)}
-			</div>
-		</section>
-	);
-}
-
-type ProjectProps = {
-	project: {
-		project_id: string;
-		project_name: string;
-		institution: string | null;
-		assay_type: string;
-		dateSubmitted: Date;
-		projectDescription: string | null;
-		imageFileUrl_ODE: string | null;
-		AssayPreps: { assay_name: string; Assay: { target_gene: string } }[];
-	};
-};
-
-function LatestProjectCard({ project, info }: ProjectProps & { info: DashCardInfo }) {
 	const imageUrl = project.imageFileUrl_ODE;
 	const assays = dedupeAssays(
 		project.AssayPreps.map((ap) => ({ assay_name: ap.assay_name, target_gene: ap.Assay.target_gene }))
 	);
+	const hiddenAssayCount = assays.length - MAX_ASSAYS_SHOWN;
 
 	return (
 		<div className="relative flex h-full flex-col">
@@ -279,15 +190,31 @@ function LatestProjectCard({ project, info }: ProjectProps & { info: DashCardInf
 						</dt>
 						<dd className="truncate text-base-content/85">{project.assay_type || "—"}</dd>
 					</div>
+					<div className="min-w-0">
+						<dt className="mb-0.5 text-[10px] font-semibold tracking-wider text-base-content/70 uppercase">
+							Submitted
+						</dt>
+						<dd className="text-base-content/85">
+							<time dateTime={project.dateSubmitted.toISOString()}>{formatSubmitted(project.dateSubmitted)}</time>
+						</dd>
+					</div>
 				</dl>
 
 				<div>
 					<AssayLabel plural={assays.length !== 1} />
 					<div className="grid min-h-28 grid-cols-2 content-start justify-items-start gap-1.5">
-						{assays.map((a) => (
+						{assays.slice(0, MAX_ASSAYS_SHOWN).map((a) => (
 							<CompactAssayChip key={a.assay_name} assay_name={a.assay_name} target_gene={a.target_gene} />
 						))}
 					</div>
+					{hiddenAssayCount > 0 ? (
+						<Link
+							href={exploreUrl({ table: "project", project_id: project.project_id })}
+							className="mt-1.5 inline-block text-xs text-primary hover:underline"
+						>
+							+{hiddenAssayCount} more {hiddenAssayCount === 1 ? "assay" : "assays"}
+						</Link>
+					) : null}
 				</div>
 				<div className="mt-auto">
 					<Link
@@ -302,21 +229,17 @@ function LatestProjectCard({ project, info }: ProjectProps & { info: DashCardInf
 	);
 }
 
-type AnalysisProps = {
-	analysis: {
-		analysis_run_name: string;
-		project_id: string;
-		assay_name: string;
-		trusted: boolean;
-		dateSubmitted: Date;
-		Assay: { target_gene: string };
-		Project: { project_name: string; institution: string | null } | null;
+function ProjectAnalysesCard({ project }: { project: LatestProject }) {
+	const total = project.Analyses.length;
+	const info: DashCardInfo = {
+		title: "Project analyses",
+		description:
+			"Analysis runs for the project shown beside this card, newest first. Use the arrows to see more. Trusted runs have been reviewed by the ODE team.",
+		links: [
+			{ label: "View project", href: exploreUrl({ table: "project", project_id: project.project_id }) },
+			{ label: "Browse all analyses", href: "/explore/analysis" }
+		]
 	};
-};
-
-function LatestAnalysisCard({ analysis, info }: AnalysisProps & { info: DashCardInfo }) {
-	const projectName = analysis.Project?.project_name;
-	const institution = analysis.Project?.institution;
 
 	return (
 		<div className="relative flex h-full flex-col gap-4 px-5 pt-4 pb-5 text-left sm:px-6 sm:pb-6">
@@ -324,90 +247,54 @@ function LatestAnalysisCard({ analysis, info }: AnalysisProps & { info: DashCard
 				<DashCardInfoButton info={info} />
 			</div>
 
-			<div className="flex items-start gap-3 pr-10 pt-3">
-				<AnalysisIcon className="mt-0.5 size-10! h-10! w-10! shrink-0 text-primary" />
-				<h3 className="min-w-0 wrap-break-word text-3xl font-semibold leading-snug text-base-content">
-					{analysis.analysis_run_name}
+			<div className="flex items-center gap-3 pr-10 pt-3">
+				<AnalysisIcon className="size-10! h-10! w-10! shrink-0 text-primary" />
+				<h3 className="min-w-0 wrap-break-word text-2xl font-semibold leading-snug text-base-content">
+					{total === 1 ? "1 Analysis" : `${total} Analyses`}
 				</h3>
 			</div>
 
-			<div>
-				<AssayLabel prominent />
-				<CompactAssayChip assay_name={analysis.assay_name} target_gene={analysis.Assay.target_gene} prominent />
-			</div>
+			{total ? (
+				<AnalysisPager
+					pageSize={ANALYSES_PER_PAGE}
+					project_id={project.project_id}
+					analyses={project.Analyses.map((analysis) => ({
+						analysis_run_name: analysis.analysis_run_name,
+						assay_name: analysis.assay_name,
+						target_gene: analysis.Assay.target_gene,
+						trusted: analysis.trusted
+					}))}
+				/>
+			) : (
+				<p className="text-sm text-base-content/60">No analyses have been submitted for this project yet.</p>
+			)}
 
-			<div className="min-w-0">
-				<div className="mb-1 flex items-center gap-2 text-[10px] font-semibold tracking-wider text-base-content uppercase">
-					<ProjectIcon className="size-6! h-6! w-6! shrink-0 text-base-content" />
-					<span>Project</span>
-				</div>
+			<div className="mt-auto flex justify-end">
 				<Link
-					href={exploreUrl({ table: "project", project_id: analysis.project_id })}
-					className="block min-w-0 transition-colors hover:text-primary"
-					title={projectName || analysis.project_id}
-				>
-					<span className="block wrap-break-word text-base font-semibold leading-tight text-base-content">
-						{analysis.project_id}
-					</span>
-					{projectName ? (
-						<span className="mt-0.5 block wrap-break-word text-sm leading-snug text-base-content/60">
-							{projectName}
-						</span>
-					) : null}
-					{institution ? (
-						<span className="mt-0.5 block text-xs leading-snug text-base-content/50">{institution}</span>
-					) : null}
-				</Link>
-			</div>
-
-			<div className="mt-auto flex items-center justify-between gap-3">
-				<div className="inline-flex items-center gap-2.5 text-2xl font-semibold text-base-content">
-					{analysis.trusted ? (
-						<TrustedIcon className="size-11! h-11! w-11!" />
-					) : (
-						<UntrustedIcon className="size-11! h-11! w-11!" />
-					)}
-					{analysis.trusted ? "Trusted" : "Untrusted"}
-				</div>
-				<Link
-					href={exploreUrl({
-						table: "analysis",
-						project_id: analysis.project_id,
-						analysis_run_name: analysis.analysis_run_name
-					})}
+					href={exploreUrl({ table: "project", project_id: project.project_id })}
 					className="btn btn-sm btn-primary"
 				>
-					View analysis
+					View project
 				</Link>
 			</div>
 		</div>
 	);
 }
 
-function EmptySubmissionCard({ label }: { label: string }) {
+function EmptySubmissionCard() {
 	return (
 		<DashCard className="w-full">
 			<div className="h-44 sm:h-52 flex items-center justify-center text-sm text-base-content/60">
-				No {label} submissions yet.
+				No project submissions yet.
 			</div>
 		</DashCard>
 	);
 }
 
-function AssayLabel({ prominent = false, plural = false }: { prominent?: boolean; plural?: boolean }) {
+function AssayLabel({ plural = false }: { plural?: boolean }) {
 	return (
-		<div
-			className={
-				prominent
-					? "mb-2 flex items-center gap-2 text-xs font-semibold tracking-wider text-base-content/70 uppercase"
-					: "mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-base-content/70 uppercase"
-			}
-		>
-			<AssayIcon
-				className={
-					prominent ? "size-7! h-7! w-7! shrink-0 text-base-content" : "size-6! h-6! w-6! shrink-0 text-base-content"
-				}
-			/>
+		<div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-base-content/70 uppercase">
+			<AssayIcon className="size-6! h-6! w-6! shrink-0 text-base-content" />
 			{plural ? "Assays" : "Assay"}
 		</div>
 	);

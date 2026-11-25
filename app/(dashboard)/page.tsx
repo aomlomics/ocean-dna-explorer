@@ -223,7 +223,7 @@ export default async function Home() {
 						<TaxonomySpotlights />
 					</Suspense>
 
-					{/* Row 3 — Latest submissions (project + analysis) */}
+					{/* Row 3 — Latest submissions (projects, each with its analyses) */}
 					<Suspense>
 						<DataSummaryHighlights />
 					</Suspense>
