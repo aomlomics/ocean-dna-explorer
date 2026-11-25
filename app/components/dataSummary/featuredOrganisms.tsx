@@ -73,6 +73,8 @@ export default function FeaturedOrganisms({ spotlights }: { spotlights: Spotligh
 
 	//renders the next Image inside each masonry slot
 	//the library sizes every tile, so the Image uses fill inside a relative aspect-ratio box and covers the slot
+	//hover: tile gets a lighter version of the selected ring
+	//no zoom / transform on hover, tiles sit on fractional pixels so a transform makes them shift 1px
 	function renderOrganismImage(
 		{ alt, sizes }: RenderImageProps,
 		{ photo, width, height }: RenderImageContext<OrganismPhoto>
@@ -82,8 +84,10 @@ export default function FeaturedOrganisms({ spotlights }: { spotlights: Spotligh
 		return (
 			<div
 				className={[
-					"relative overflow-hidden rounded-xl bg-base-100/80",
-					isSelected ? "ring-2 ring-primary ring-offset-2 ring-offset-base-200" : ""
+					"relative overflow-hidden rounded-xl bg-base-100/80 transition-shadow duration-200",
+					isSelected
+						? "ring-2 ring-primary ring-offset-2 ring-offset-base-200"
+						: "hover:ring-2 hover:ring-primary/50 hover:ring-offset-2 hover:ring-offset-base-200"
 				].join(" ")}
 				style={{ width: "100%", aspectRatio: `${width} / ${height}` }}
 			>
@@ -111,6 +115,7 @@ export default function FeaturedOrganisms({ spotlights }: { spotlights: Spotligh
 		<div className="flex flex-col gap-6 lg:flex-row">
 			{/* left: trading card, centered against the photo grid */}
 			<div className="lg:w-2/5 lg:self-center">
+				{/* key remounts the card on every selection, which replays its fade in */}
 				<SpotlightCard
 					key={activeOrganism.id}
 					spotlight={activeOrganism}

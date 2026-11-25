@@ -207,6 +207,22 @@
 	animation: fadeInUp 0.3s ease-out;
 }
 
+/* new card slides in from the right while fading in, like it is being dealt in to replace the old one */
+@keyframes cardSwapIn {
+	from {
+		opacity: 0;
+		transform: translateX(1.25rem) scale(0.97);
+	}
+	to {
+		opacity: 1;
+		transform: translateX(0) scale(1);
+	}
+}
+
+.animate-card-swap {
+	animation: cardSwapIn 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @tailwind utilities;
 
 /*

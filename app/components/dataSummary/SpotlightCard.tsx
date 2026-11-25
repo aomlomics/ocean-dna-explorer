@@ -255,7 +255,8 @@ export default function SpotlightCard({
 	}, [scientificName]);
 
 	return (
-		<div className="flex flex-col items-center">
+		<div className="animate-card-swap flex flex-col items-center">
+			{/* TODO: assigned to Bayden. the card jumps 1px when you hover it, this is a bug in daisyUI hover-3d. need to find a fix or workaround */}
 			{/*
 			 * daisyUI hover-3d tilts its first child using the 8 empty hover zone divs layered on top,
 			 * so nothing inside the card face can be clickable, hoverable, or scrollable
