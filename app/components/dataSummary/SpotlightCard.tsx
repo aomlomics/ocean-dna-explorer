@@ -30,8 +30,8 @@ const IUCN_ACCENT: Record<string, CardAccent> = {
 	Extinct: EXTINCT_ACCENT
 };
 
-//dark inset surface shared by the name plate and the description box so they match
-const PANEL_CLASS = "rounded-[2.2cqw] border border-white/10 bg-black/30 shadow-[inset_0_1px_5px_rgba(0,0,0,0.4)]";
+//solid plate shared by the name plate and the description box so they match
+const PANEL_CLASS = "rounded-[2.2cqw] bg-[#1a2336]";
 
 //text size for the description box, picked by length
 //each cutoff is below what that size can hold, so the text always fits
@@ -46,6 +46,22 @@ function getDescriptionTextSize(description: string): string {
 //foil gradient shared by the card's outer edge and the art window's border
 const foilGradient = (accent: CardAccent) =>
 	`linear-gradient(145deg, ${accent.light} 0%, ${accent.mid} 22%, ${accent.dark} 48%, ${accent.mid} 74%, ${accent.light} 100%)`;
+
+//pills stay in the card's navy so they read as labels on the face, not bright stickers.
+//the iucn dot is the only tier color on a pill
+const PILL_FILL = "#2a364c";
+const PILL_TEXT = "#dce6f1";
+
+function CardChip({ children, className = "" }: { children: ReactNode; className?: string }) {
+	return (
+		<span
+			className={`${nameFont.className} inline-flex min-w-0 max-w-full items-center gap-[1.3cqw] whitespace-nowrap rounded-full px-[2.6cqw] py-[1cqw] text-[2.5cqw] font-semibold uppercase leading-none tracking-[0.12em] ${className}`}
+			style={{ backgroundColor: PILL_FILL, color: PILL_TEXT }}
+		>
+			{children}
+		</span>
+	);
+}
 
 //foil edge, a dark hairline, then the card face. used by both sides of the card
 function FoilFrame({
@@ -84,7 +100,6 @@ function CardFront({
 	iucnStatus?: string;
 }) {
 	const [imageFailed, setImageFailed] = useState(false);
-	const dotColor = accent === OCEAN_ACCENT ? "#94a3b8" : accent.mid;
 
 	return (
 		<FoilFrame
@@ -144,8 +159,8 @@ function CardFront({
 				 * smaller text. overflow-hidden only matters for old descriptions over the length limit, so one huge
 				 * description cant push the art and footer out of the card
 				 */}
-				{/* top margin leaves room above the box for the pills that sit on its top edge */}
-				<div className={`relative mt-[3.4cqw] min-h-0 flex-1 ${PANEL_CLASS}`}>
+				{/* top margin leaves room above the box for the chips that sit on its top edge */}
+				<div className={`relative mt-[4cqw] min-h-0 flex-1 ${PANEL_CLASS}`}>
 					{/* faint ode logo watermark behind the text */}
 					<div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[2.2cqw]">
 						<Image
@@ -156,28 +171,20 @@ function CardFront({
 							className="absolute bottom-[-16cqw] right-[-14cqw] h-[64cqw] w-[64cqw] opacity-[0.18]"
 						/>
 					</div>
-					{/* pills on the top edge of the description box: title, then iucn status */}
-					<div
-						className={`${nameFont.className} absolute left-[1.5cqw] top-0 z-10 flex -translate-y-1/2 items-center gap-[2.5cqw] text-[2.6cqw] font-semibold leading-none`}
-					>
-						<span
-							className="rounded-full px-[3cqw] py-[1.1cqw] uppercase tracking-widest text-[#0f172a] shadow-[0_0.3cqw_1cqw_rgba(0,0,0,0.4)]"
-							style={{ backgroundColor: accent.light }}
-						>
-							Field notes
-						</span>
-						<span className="flex items-center gap-[1.4cqw] rounded-full border border-white/15 bg-[#0f172a] px-[3cqw] py-[1.1cqw] text-white shadow-[0_0.3cqw_1cqw_rgba(0,0,0,0.4)]">
-							<span className="uppercase tracking-widest" style={{ color: accent.light }}>
-								IUCN
-							</span>
-							<span
-								className="h-[1.8cqw] w-[1.8cqw] rounded-full"
-								style={{ backgroundColor: dotColor, boxShadow: `0 0 1.4cqw ${dotColor}` }}
-							/>
-							<span>{iucnStatus ?? "Loading..."}</span>
-						</span>
+					{/* chips on the top edge of the description box: title, then iucn status */}
+					<div className="absolute left-[2cqw] top-0 z-10 flex max-w-[calc(100%-4cqw)] -translate-y-1/2 items-center gap-[1.8cqw]">
+						<CardChip className="shrink-0">Field notes</CardChip>
+						<CardChip className="min-w-0">
+							<span className="shrink-0">IUCN</span>
+							<span className="h-[1.7cqw] w-[1.7cqw] shrink-0 rounded-full" style={{ backgroundColor: accent.mid }} />
+							<span className="min-w-0 truncate normal-case tracking-normal">{iucnStatus ?? "Loading..."}</span>
+						</CardChip>
 					</div>
-					<div className="relative h-full overflow-hidden p-[3cqw] pt-[3.8cqw]">
+					{/*
+					 * the chips hang halfway below the top edge, so this padding clears that overhang
+					 * and then leaves open space before the description starts
+					 */}
+					<div className="relative h-full overflow-hidden px-[3cqw] pb-[2.8cqw] pt-[6.4cqw]">
 						<p
 							className={`wrap-break-word leading-[1.4] text-slate-200 ${getDescriptionTextSize(spotlight.description)}`}
 						>
@@ -186,21 +193,16 @@ function CardFront({
 					</div>
 				</div>
 
-				{/* footer: source project (left), website (right) */}
-				<div className="mt-[1cqw] flex shrink-0 items-center justify-between gap-[2cqw] px-[3cqw] text-[3.2cqw] leading-snug">
-					<span className="truncate text-slate-300">
-						<span
-							className={`${nameFont.className} mr-[1.2cqw] text-[2.6cqw] font-semibold uppercase tracking-widest`}
-							style={{ color: accent.light }}
-						>
-							Project:
-						</span>
-						<span className="font-semibold text-white/90">{spotlight.project_id}</span>
-					</span>
+				{/* footer stamps: source project (left), website (right). same chip as field notes */}
+				<div className="mt-[2.4cqw] flex shrink-0 items-center justify-between gap-[2cqw]">
+					<CardChip className="min-w-0 max-w-[56%]">
+						<span className="shrink-0">Project</span>
+						<span className="min-w-0 truncate normal-case tracking-normal">{spotlight.project_id}</span>
+					</CardChip>
 					{/* qr code placeholder, taxonomy page qr link will render here later */}
-					<span className={`${nameFont.className} shrink-0 font-medium`} style={{ color: accent.light }}>
-						oceandnaexplorer.org
-					</span>
+					<CardChip className="shrink-0">
+						<span className="normal-case tracking-normal">oceandnaexplorer.org</span>
+					</CardChip>
 				</div>
 			</div>
 
@@ -219,7 +221,7 @@ function CardBack({ accent }: { accent: CardAccent }) {
 				alt=""
 				width={200}
 				height={200}
-				className="my-auto h-[42cqw] w-[42cqw] drop-shadow-[0_0_5cqw_rgba(100,171,220,0.35)]"
+				className="my-auto h-[42cqw] w-[42cqw]"
 			/>
 			<div className={`${nameFont.className} relative flex flex-col items-center gap-[1.2cqw]`}>
 				<span className="text-[2.6cqw] font-semibold uppercase tracking-widest text-slate-400">Explore more at</span>
@@ -255,14 +257,15 @@ export default function SpotlightCard({
 	}, [scientificName]);
 
 	return (
-		<div className="animate-card-swap flex flex-col items-center">
+		<div className="flex flex-col items-center">
 			{/* TODO: assigned to Bayden. the card jumps 1px when you hover it, this is a bug in daisyUI hover-3d. need to find a fix or workaround */}
 			{/*
 			 * daisyUI hover-3d tilts its first child using the 8 empty hover zone divs layered on top,
-			 * so nothing inside the card face can be clickable, hoverable, or scrollable
+			 * so nothing inside the card face can be clickable, hoverable, or scrollable.
+			 * the slide-in stays on the card. the taxonomy link and photo credit below are outside it, so they stay put
 			 */}
 			<div
-				className="hover-3d group z-2 w-full max-w-140 cursor-pointer"
+				className="hover-3d group z-2 w-full max-w-140 animate-card-swap cursor-pointer"
 				role="button"
 				tabIndex={0}
 				aria-pressed={flipped}
