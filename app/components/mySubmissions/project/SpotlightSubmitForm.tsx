@@ -12,6 +12,7 @@ import type { ImageWithRelations } from "@/prismaImages/generated/zod";
 import Link from "next/link";
 import { getSubmissionFileName, MAX_SPOTLIGHT_DESCRIPTION_LENGTH } from "@/app/helpers/utils";
 import ProjectCoverPhotoPreview from "../../explore/ProjectCoverPhotoPreview";
+import SearchableSelect from "../../SearchableSelect";
 import { useRouter } from "next/navigation";
 
 //TODO: show current spotlight image
@@ -32,7 +33,6 @@ export default function SpotlightSubmitForm({
 	const [errorMessage, setErrorMessage] = useState("");
 
 	const [taxonomy, setTaxonomy] = useState("" as TaxonomyModel["taxonomy"]);
-	const [taxonomyQuery, setTaxonomyQuery] = useState("");
 
 	const [newSpotlight, setNewSpotlight] = useState(!spotlightsWithImage.length);
 	const [currSpotlight, setCurrSpotlight] = useState(undefined as (typeof spotlightsWithImage)[number] | undefined);
@@ -42,7 +42,6 @@ export default function SpotlightSubmitForm({
 
 	function reset() {
 		setTaxonomy("");
-		setTaxonomyQuery("");
 		setNewSpotlight(false);
 		setCurrSpotlight(undefined);
 		setNewAttribution(false);
@@ -113,54 +112,22 @@ export default function SpotlightSubmitForm({
 	}
 
 	const filteredExistingSpotlights = spotlightsWithImage.filter((sl) => sl.taxonomy === taxonomy);
-	// Show every taxonomy when nothing is typed or one is already chosen, otherwise filter by the typed text.
-	const taxonomyMatches =
-		!taxonomyQuery.trim() || taxonomyQuery === taxonomy
-			? taxonomies
-			: taxonomies.filter((t) => t.toLowerCase().includes(taxonomyQuery.trim().toLowerCase()));
 	return (
 		<>
 			<form ref={formRef} onSubmit={handleSubmit}>
 				<fieldset className="fieldset">
 					<legend className="fieldset-legend">Taxonomy</legend>
-					{/* daisyUI dropdown opens while the input has focus, so clicking it lists every option. */}
-					<div className="dropdown w-full">
-						<input
-							className="input w-full"
-							placeholder="Search or select a taxonomy"
-							value={taxonomyQuery}
-							required
-							onChange={(e) => {
-								const value = e.currentTarget.value;
-								setTaxonomyQuery(value);
-								setTaxonomy(taxonomies.includes(value.trim()) ? value.trim() : "");
-								setCurrSpotlight(undefined);
-							}}
-						/>
-						<ul className="dropdown-content menu bg-base-200 rounded-box z-10 mt-1 max-h-60 w-full flex-nowrap overflow-y-auto shadow-sm">
-							{taxonomyMatches.length ? (
-								taxonomyMatches.map((t) => (
-									<li key={t}>
-										<button
-											type="button"
-											className="break-all"
-											onClick={() => {
-												setTaxonomyQuery(t);
-												setTaxonomy(t);
-												setCurrSpotlight(undefined);
-												// Dropping focus closes the CSS-only dropdown.
-												(document.activeElement as HTMLElement | null)?.blur();
-											}}
-										>
-											{t}
-										</button>
-									</li>
-								))
-							) : (
-								<li className="px-4 py-2 text-base-content/60">No taxonomy in this project</li>
-							)}
-						</ul>
-					</div>
+					<SearchableSelect
+						options={taxonomies}
+						value={taxonomy}
+						required
+						placeholder="Search or select a taxonomy"
+						emptyMessage="No taxonomy in this project"
+						onChange={(next) => {
+							setTaxonomy(next);
+							setCurrSpotlight(undefined);
+						}}
+					/>
 				</fieldset>
 
 				{filteredExistingSpotlights.length ? (

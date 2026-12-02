@@ -31,6 +31,7 @@ import { getZodType } from "@/app/helpers/schema";
 import type { LibraryModel } from "@/app/generated/prisma/models";
 import { DeadValueEnum } from "@/types/enums";
 import distinctColors from "distinct-colors";
+import SearchableSelect from "@/app/components/SearchableSelect";
 
 ChartJS.register(TimeScale, LinearScale, PointElement, ScatterController, Title, Tooltip, Legend, zoomPlugin);
 
@@ -269,23 +270,23 @@ export default function SampleTaxaAbundance({
 
 				<fieldset className="fieldset">
 					<legend className="fieldset-legend">Taxonomic Value:</legend>
-					<select
+					{/* "" means the text isn't an option yet, so leave the chart on its current value. */}
+					<SearchableSelect
+						options={currentRankValues}
 						value={abundanceValue}
-						onChange={(e) =>
+						disabled={loading}
+						placeholder="Search taxonomic values"
+						className="w-72"
+						onChange={(next) => {
+							if (!next) return;
 							startTransition(() =>
 								setAbundanceSelection({
 									rank: abundanceRank,
-									value: e.currentTarget.value
+									value: next
 								})
-							)
-						}
-						className="select"
-						disabled={loading}
-					>
-						{currentRankValues.map((val) => (
-							<option key={val}>{val}</option>
-						))}
-					</select>
+							);
+						}}
+					/>
 				</fieldset>
 
 				<fieldset className="fieldset">
