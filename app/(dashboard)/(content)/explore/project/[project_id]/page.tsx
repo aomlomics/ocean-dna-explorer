@@ -26,6 +26,7 @@ import type { AnalysisModel, AssayModel, TaxonomyModel } from "@/app/generated/p
 import type { Metadata } from "next";
 import UntrustedInTrustedMode from "@/app/components/explore/UntrustedInTrustedMode";
 import { cookies } from "next/headers";
+import TaxonomySpotlights from "@/app/components/home/TaxonomySpotlights";
 
 export async function generateMetadata({ params }: { params: Promise<{ project_id: string }> }): Promise<Metadata> {
 	const { project_id } = await decodeRouteParams(params);
@@ -609,6 +610,7 @@ export default async function Project_id({ params }: { params: Promise<{ project
 					</div>
 					{/* Map + depth/assays + metadata. Same place with or without a cover so the page height matches. */}
 					{mapDepthGrid}
+					<TaxonomySpotlights project_id={project_id} />
 				</div>
 			</div>
 		</div>
