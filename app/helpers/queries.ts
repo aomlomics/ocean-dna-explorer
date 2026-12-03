@@ -9,7 +9,13 @@ import type { ModelName } from "@/types/tableMetadata";
 import TableMetadata from "@/types/tableMetadata";
 import { capitalizeTable } from "./utils";
 import { getImplicitJoinTable } from "./withDb";
-import type { AssignmentModel, OccurrenceModel, ProjectModel, AssayModel } from "../generated/prisma/models";
+import type {
+	AssignmentModel,
+	OccurrenceModel,
+	ProjectModel,
+	AssayModel,
+	TaxonomicHierarchyModel
+} from "../generated/prisma/models";
 import type { $ZodIssue, ParseContext } from "zod/v4/core";
 import type { ZodError } from "zod";
 import { AppError } from "@/types/objects";
@@ -72,6 +78,9 @@ async function updateManyRawChunked(
 			typecast = "::boolean";
 		} else if (type === "date") {
 			typecast = "::timestamp";
+		} else if (f === "taxonomy") {
+			//manually handle citext fields
+			typecast = "::citext";
 		}
 
 		return Prisma.sql`
@@ -221,8 +230,8 @@ export async function connectFeatsToSamples(
 
 	const join = await getImplicitJoinTable({ from: "sample", to: "feature" });
 	let rowsAffected = 0;
-	// project_id contributes 1 parameter
-	// each pair contributes 2 parameters: lib_id + featureid
+	//project_id contributes 1 parameter
+	//each pair contributes 2 parameters: lib_id + featureid
 	const CHUNK_SIZE = Math.floor((PRISMA_PARAM_LIMIT - 1) / 2);
 	for (let i = 0; i < occurrences.length; i += CHUNK_SIZE) {
 		rowsAffected += await client.$executeRaw`
@@ -250,18 +259,101 @@ export async function connectFeatsToSamples(
 	return rowsAffected;
 }
 
+export async function connectTaxaToSamples(
+	client: Prisma.TransactionClient,
+	project_id: ProjectModel["project_id"],
+	taxaByLibId: Record<OccurrenceModel["lib_id"], Set<AssignmentModel["taxonomy"]>>
+) {
+	const pairs = Object.entries(taxaByLibId).flatMap(([lib_id, taxa]) =>
+		Array.from(taxa).map((taxonomy) => ({ lib_id, taxonomy }))
+	);
+	if (!pairs.length) return 0;
+
+	const join = await getImplicitJoinTable({ from: "sample", to: "taxonomy" });
+	let rowsAffected = 0;
+	//project_id contributes 1 parameter
+	//each pair contributes 2 parameters: lib_id + taxonomy
+	const CHUNK_SIZE = Math.floor((PRISMA_PARAM_LIMIT - 1) / 2);
+	for (let i = 0; i < pairs.length; i += CHUNK_SIZE) {
+		rowsAffected += await client.$executeRaw`
+			INSERT INTO ${Prisma.raw(`"${join.table}"`)}
+				(${Prisma.raw(`"${join.from.joinColumn}"`)}, ${Prisma.raw(`"${join.to.joinColumn}"`)})
+			SELECT DISTINCT
+				s.id,
+				t.id
+			FROM (VALUES ${Prisma.join(
+				pairs.slice(i, i + CHUNK_SIZE).map(({ lib_id, taxonomy }) => Prisma.sql`(${lib_id}, ${taxonomy})`),
+				", "
+			)}) AS v(lib_id, taxonomy)
+			JOIN "Library" l
+				ON l.project_id = ${project_id}
+				AND l.lib_id = v.lib_id
+			JOIN "Sample" s
+				ON s.project_id = l.project_id
+				AND s.samp_name = l.samp_name
+			JOIN "Taxonomy" t
+				ON t.taxonomy = v.taxonomy::citext
+			ON CONFLICT DO NOTHING
+		`;
+	}
+
+	return rowsAffected;
+}
+
+export async function connectHierarchiesToSamples(
+	client: Prisma.TransactionClient,
+	project_id: ProjectModel["project_id"],
+	refDb: TaxonomicHierarchyModel["refDb"],
+	taxaByLibId: Record<OccurrenceModel["lib_id"], Set<AssignmentModel["taxonomy"]>>
+) {
+	const pairs = Object.entries(taxaByLibId).flatMap(([lib_id, taxa]) =>
+		Array.from(taxa).map((taxonomy) => ({ lib_id, taxonomy }))
+	);
+	if (!pairs.length) return 0;
+
+	const join = await getImplicitJoinTable({ from: "sample", to: "taxonomicHierarchy" });
+	let rowsAffected = 0;
+	//project_id and refDb contribute 2 parameters
+	//each pair contributes 2 parameters: lib_id + taxonomy
+	const CHUNK_SIZE = Math.floor((PRISMA_PARAM_LIMIT - 2) / 2);
+	for (let i = 0; i < pairs.length; i += CHUNK_SIZE) {
+		rowsAffected += await client.$executeRaw`
+			INSERT INTO ${Prisma.raw(`"${join.table}"`)}
+				(${Prisma.raw(`"${join.from.joinColumn}"`)}, ${Prisma.raw(`"${join.to.joinColumn}"`)})
+			SELECT DISTINCT
+				s.id,
+				th.id
+			FROM (VALUES ${Prisma.join(
+				pairs.slice(i, i + CHUNK_SIZE).map(({ lib_id, taxonomy }) => Prisma.sql`(${lib_id}, ${taxonomy})`),
+				", "
+			)}) AS v(lib_id, taxonomy)
+			JOIN "Library" l
+				ON l.project_id = ${project_id}
+				AND l.lib_id = v.lib_id
+			JOIN "Sample" s
+				ON s.project_id = l.project_id
+				AND s.samp_name = l.samp_name
+			JOIN "TaxonomicHierarchy" th
+				ON th."refDb" = ${refDb}
+				AND th.taxonomy = v.taxonomy::citext
+			ON CONFLICT DO NOTHING
+		`;
+	}
+
+	return rowsAffected;
+}
+
 export async function disconnectFeatsFromSamples(
 	client: Prisma.TransactionClient,
 	project_id: ProjectModel["project_id"],
-	analysis_run_name: OccurrenceModel["analysis_run_name"],
 	removedOccurrences: { lib_id: OccurrenceModel["lib_id"]; featureid: OccurrenceModel["featureid"] }[]
 ) {
 	if (!removedOccurrences) return 0;
 
 	const join = await getImplicitJoinTable({ from: "sample", to: "feature" });
 	let rowsAffected = 0;
-	// Each pair contributes 2 parameters: lib_id + featureid.
-	// project_id + analysis_run_name contribute 2 additional parameters.
+	//each pair contributes 2 parameters: lib_id + featureid
+	//project_id and analysis_run_name contribute 2 additional parameters
 	const CHUNK_SIZE = Math.floor((PRISMA_PARAM_LIMIT - 2) / 2);
 	for (let i = 0; i < removedOccurrences.length; i += CHUNK_SIZE) {
 		const chunk = removedOccurrences.slice(i, i + CHUNK_SIZE);
@@ -289,7 +381,7 @@ export async function disconnectFeatsFromSamples(
 						)
 				)
 
-				-- skip sample to feature relations that exist in other analyses
+				-- skip sample to feature relations that still exist
 				AND NOT EXISTS (
 					SELECT 1
 					FROM "Library" AS l
@@ -299,53 +391,7 @@ export async function disconnectFeatsFromSamples(
 					WHERE l.project_id = ${project_id}
 						AND l.samp_name = s.samp_name
 						AND o.featureid = f.featureid
-						AND o.analysis_run_name != ${analysis_run_name}
 				)
-		`;
-	}
-
-	return rowsAffected;
-}
-
-export async function connectHierarchiesToSamples(
-	client: Prisma.TransactionClient,
-	project_id: ProjectModel["project_id"],
-	analysis_run_name: string,
-	taxaByLibId: Record<OccurrenceModel["lib_id"], Set<AssignmentModel["taxonomy"]>>
-) {
-	const pairs = Object.entries(taxaByLibId).flatMap(([lib_id, taxa]) =>
-		Array.from(taxa).map((taxonomy) => ({ lib_id, taxonomy }))
-	);
-	if (!pairs.length) return 0;
-
-	const join = await getImplicitJoinTable({ from: "sample", to: "taxonomicHierarchy" });
-	let rowsAffected = 0;
-
-	//project_id + analysis_run_name contribute 2 parameters
-	//each pair contributes 2 parameters: lib_id + taxonomy
-	const CHUNK_SIZE = Math.floor((PRISMA_PARAM_LIMIT - 2) / 2);
-	for (let i = 0; i < pairs.length; i += CHUNK_SIZE) {
-		rowsAffected += await client.$executeRaw`
-			INSERT INTO ${Prisma.raw(`"${join.table}"`)}
-				(${Prisma.raw(`"${join.from.joinColumn}"`)}, ${Prisma.raw(`"${join.to.joinColumn}"`)})
-			SELECT DISTINCT
-				s.id,
-				th.id
-			FROM (VALUES ${Prisma.join(
-				pairs.slice(i, i + CHUNK_SIZE).map(({ lib_id, taxonomy }) => Prisma.sql`(${lib_id}, ${taxonomy})`),
-				", "
-			)}) AS v(lib_id, taxonomy)
-			JOIN "Library" l
-				ON l.project_id = ${project_id}
-				AND l.lib_id = v.lib_id
-			JOIN "Sample" s
-				ON s.project_id = l.project_id
-				AND s.samp_name = l.samp_name
-			JOIN "TaxonomicHierarchy" th
-				ON th.project_id = ${project_id}
-				AND th.analysis_run_name = ${analysis_run_name}
-				AND th.taxonomy = v.taxonomy
-			ON CONFLICT DO NOTHING
 		`;
 	}
 
@@ -355,7 +401,6 @@ export async function connectHierarchiesToSamples(
 export async function disconnectTaxaFromSamples(
 	client: Prisma.TransactionClient,
 	project_id: ProjectModel["project_id"],
-	analysis_run_name: AssignmentModel["analysis_run_name"],
 	removedTaxaByLibId: Record<OccurrenceModel["lib_id"], Set<AssignmentModel["taxonomy"]>>
 ) {
 	const pairs = Object.entries(removedTaxaByLibId).flatMap(([lib_id, taxa]) =>
@@ -365,9 +410,9 @@ export async function disconnectTaxaFromSamples(
 
 	const join = await getImplicitJoinTable({ from: "sample", to: "taxonomy" });
 	let rowsAffected = 0;
-	// Each pair contributes 2 parameters: lib_id + taxonomy.
-	// project_id + analysis_run_name contribute 2 additional parameters.
-	const CHUNK_SIZE = Math.floor((PRISMA_PARAM_LIMIT - 2) / 2);
+	//project_id contributes 1 additional parameter
+	//each pair contributes 2 parameters: lib_id + taxonomy
+	const CHUNK_SIZE = Math.floor((PRISMA_PARAM_LIMIT - 1) / 2);
 	for (let i = 0; i < pairs.length; i += CHUNK_SIZE) {
 		const chunk = pairs.slice(i, i + CHUNK_SIZE);
 
@@ -390,7 +435,7 @@ export async function disconnectTaxaFromSamples(
 								", "
 							)}) AS removed(lib_id, taxonomy)
 							WHERE removed.lib_id = l.lib_id
-								AND removed.taxonomy = t.taxonomy
+								AND removed.taxonomy::citext = t.taxonomy
 						)
 				)
 
@@ -408,7 +453,76 @@ export async function disconnectTaxaFromSamples(
 					WHERE l.project_id = ${project_id}
 						AND l.samp_name = s.samp_name
 						AND a.taxonomy = t.taxonomy
-						AND o.analysis_run_name != ${analysis_run_name}
+				)
+		`;
+	}
+
+	return rowsAffected;
+}
+
+export async function disconnectHierarchiesFromSamples(
+	client: Prisma.TransactionClient,
+	project_id: ProjectModel["project_id"],
+	refDb: TaxonomicHierarchyModel["refDb"],
+	removedTaxaByLibId: Record<OccurrenceModel["lib_id"], Set<AssignmentModel["taxonomy"]>>
+) {
+	const pairs = Object.entries(removedTaxaByLibId).flatMap(([lib_id, taxa]) =>
+		Array.from(taxa).map((taxonomy) => ({ lib_id, taxonomy }))
+	);
+	if (!pairs.length) return 0;
+
+	const join = await getImplicitJoinTable({ from: "sample", to: "taxonomicHierarchy" });
+	let rowsAffected = 0;
+
+	//project_id and refDb contribute 2 additional parameters
+	//each pair contributes 2 parameters: lib_id + taxonomy
+	const CHUNK_SIZE = Math.floor((PRISMA_PARAM_LIMIT - 2) / 2);
+
+	for (let i = 0; i < pairs.length; i += CHUNK_SIZE) {
+		const chunk = pairs.slice(i, i + CHUNK_SIZE);
+
+		rowsAffected += await client.$executeRaw`
+			DELETE FROM ${Prisma.raw(`"${join.table}"`)} AS jt
+			USING "Sample" AS s, "TaxonomicHierarchy" AS th
+			WHERE jt.${Prisma.raw(`"${join.from.joinColumn}"`)} = s.id
+				AND jt.${Prisma.raw(`"${join.to.joinColumn}"`)} = th.id
+
+				-- get sample to hierarchy relations removed from the current analysis
+				AND th."refDb" = ${refDb}
+				AND EXISTS (
+					SELECT 1
+					FROM "Library" AS l
+					WHERE l.project_id = ${project_id}
+						AND l.samp_name = s.samp_name
+						AND EXISTS (
+							SELECT 1
+							FROM (VALUES ${Prisma.join(
+								chunk.map(({ lib_id, taxonomy }) => Prisma.sql`(${lib_id}, ${taxonomy})`),
+								", "
+							)}) AS removed(lib_id, taxonomy)
+							WHERE removed.lib_id = l.lib_id
+								AND removed.taxonomy::citext = th.taxonomy
+						)
+				)
+
+				-- skip sample to hierarchy relations that exist in other analyses using the same taxonomic backbone
+				AND NOT EXISTS (
+					SELECT 1
+					FROM "Library" AS l
+					JOIN "Occurrence" AS o
+						ON o.project_id = l.project_id
+						AND o.lib_id = l.lib_id
+					JOIN "Assignment" AS a
+						ON a.project_id = o.project_id
+						AND a.analysis_run_name = o.analysis_run_name
+						AND a.featureid = o.featureid
+					JOIN "Analysis" AS other_analysis
+						ON other_analysis.project_id = o.project_id
+						AND other_analysis.analysis_run_name = o.analysis_run_name
+						AND other_analysis."refDb" = ${refDb}
+					WHERE l.project_id = ${project_id}
+						AND l.samp_name = s.samp_name
+						AND a.taxonomy = th.taxonomy
 				)
 		`;
 	}

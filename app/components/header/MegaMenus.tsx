@@ -3,6 +3,8 @@
 import { TableIcon } from "@/app/components/icons";
 import { useTrusted } from "@/app/hooks/TrustedProvider";
 import DocsSections from "@/types/docsSections";
+import type { ModelName } from "@/types/tableMetadata";
+import TableMetadata from "@/types/tableMetadata";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -17,21 +19,15 @@ const MENU_LINK_PREFETCH = false;
 const MEGA_MENU_OPEN_DELAY_MS = 60; // Faster open reduces tab-to-tab flicker.
 const MEGA_MENU_CLOSE_DELAY_MS = 180; // Slightly slower close smooths hover transitions.
 
-const EXPLORE_LEFT_ITEMS = [
-	{ label: "Projects", href: "/explore/project", table: "project" },
-	{ label: "Samples", href: "/explore/sample", table: "sample" },
-	{ label: "Assays", href: "/explore/assay", table: "assay" },
-	{ label: "AssayPreps", href: "/explore/assayPrep", table: "assayPrep" },
-	{ label: "Libraries", href: "/explore/library", table: "library" }
-];
-
+const EXPLORE_LEFT_ITEMS = ["project", "sample", "assay", "assayPrep", "library"] as Uncapitalize<ModelName>[];
 const EXPLORE_RIGHT_ITEMS = [
-	{ label: "Analyses", href: "/explore/analysis", table: "analysis" },
-	{ label: "Occurrences", href: "/explore/occurrence", table: "occurrence" },
-	{ label: "Features", href: "/explore/feature", table: "feature" },
-	{ label: "Assignments", href: "/explore/assignment", table: "assignment" },
-	{ label: "Taxonomies", href: "/explore/taxonomy", table: "taxonomy" }
-];
+	"analysis",
+	"occurrence",
+	"assignment",
+	"feature",
+	"taxonomy",
+	"taxonomicHierarchy"
+] as Uncapitalize<ModelName>[];
 
 const LEARN_MEGA_MENU_ITEMS: { href: string; title: string; subtitle: string }[] = [
 	{
@@ -460,22 +456,22 @@ export function ExploreMegaMenu() {
 
 					<div className="mt-4 grid grid-cols-2 gap-4">
 						<div className="space-y-1">
-							{EXPLORE_LEFT_ITEMS.map((i) => (
+							{EXPLORE_LEFT_ITEMS.map((table) => (
 								<MenuItem
-									key={i.label}
-									href={i.href}
-									label={i.label}
-									icon={<TableIcon table={i.table} className="size-5!" />}
+									key={table}
+									href={`/explore/${table}`}
+									label={TableMetadata[table].plural}
+									icon={<TableIcon table={table} className="size-5!" />}
 								/>
 							))}
 						</div>
 						<div className="space-y-1">
-							{EXPLORE_RIGHT_ITEMS.map((i) => (
+							{EXPLORE_RIGHT_ITEMS.map((table) => (
 								<MenuItem
-									key={i.label}
-									href={i.href}
-									label={i.label}
-									icon={<TableIcon table={i.table} className="size-5!" />}
+									key={table}
+									href={`/explore/${table}`}
+									label={TableMetadata[table].plural}
+									icon={<TableIcon table={table} className="size-5!" />}
 								/>
 							))}
 						</div>

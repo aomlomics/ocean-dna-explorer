@@ -89,11 +89,6 @@ const TableMetadata = {
 				type: "one-to-many"
 			},
 			{
-				field: "TaxonomicHierarchies",
-				table: "TaxonomicHierarchy",
-				type: "one-to-many"
-			},
-			{
 				field: "AlphaDiversities",
 				table: "AlphaDiversity",
 				type: "one-to-many"
@@ -119,8 +114,8 @@ const TableMetadata = {
 			],
 			assay: [
 				{
-					field: "AssayPreps",
-					table: "AssayPrep",
+					field: "Analyses",
+					table: "Analysis",
 					type: "one-to-many"
 				},
 				{
@@ -157,6 +152,13 @@ const TableMetadata = {
 					type: "one-to-many"
 				}
 			],
+			assignment: [
+				{
+					field: "Assignments",
+					table: "Assignment",
+					type: "one-to-many"
+				}
+			],
 			feature: [
 				{
 					field: "Samples",
@@ -169,30 +171,40 @@ const TableMetadata = {
 					type: "many-to-many"
 				}
 			],
-			assignment: [
-				{
-					field: "Assignments",
-					table: "Assignment",
-					type: "one-to-many"
-				}
-			],
 			taxonomy: [
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
+					field: "Samples",
+					table: "Sample",
 					type: "one-to-many"
 				},
 				{
-					field: "Taxonomy",
+					field: "Taxonomies",
 					table: "Taxonomy",
-					type: "many-to-one"
+					type: "many-to-many"
 				}
 			],
 			taxonomicHierarchy: [
 				{
+					field: "Analyses",
+					table: "Analysis",
+					type: "one-to-many"
+				},
+				{
 					field: "TaxonomicHierarchies",
 					table: "TaxonomicHierarchy",
+					type: "many-to-many"
+				}
+			],
+			taxonomicBackbone: [
+				{
+					field: "Analyses",
+					table: "Analysis",
 					type: "one-to-many"
+				},
+				{
+					field: "TaxonomicBackbone",
+					table: "TaxonomicBackbone",
+					type: "many-to-one"
 				}
 			],
 			taxonomySpotlight: [
@@ -230,8 +242,8 @@ const TableMetadata = {
 			],
 			blastQuery: [
 				{
-					field: "AssayPreps",
-					table: "AssayPrep",
+					field: "Analyses",
+					table: "Analysis",
 					type: "one-to-many"
 				},
 				{
@@ -247,8 +259,8 @@ const TableMetadata = {
 			],
 			blastQueryResult: [
 				{
-					field: "AssayPreps",
-					table: "AssayPrep",
+					field: "Analyses",
+					table: "Analysis",
 					type: "one-to-many"
 				},
 				{
@@ -271,7 +283,7 @@ const TableMetadata = {
 	},
 	sample: {
 		plural: "Samples",
-		description: "Environmental material samples, such as water or soil, collected for analysis with metadata on collection, environmental conditions, storage, and processing methods.",
+		description: "Environmental material samples, such as water or soil, collected for Analysis with metadata on collection, environmental conditions, storage, and processing methods.",
 		schema: PrismaZodTypes.SampleSchema,
 		enumSchema: PrismaZodTypes.SampleScalarFieldEnumSchema,
 		titleField: [
@@ -317,6 +329,11 @@ const TableMetadata = {
 			{
 				field: "Features",
 				table: "Feature",
+				type: "many-to-many"
+			},
+			{
+				field: "Taxonomies",
+				table: "Taxonomy",
 				type: "many-to-many"
 			},
 			{
@@ -388,6 +405,23 @@ const TableMetadata = {
 					type: "one-to-many"
 				}
 			],
+			assignment: [
+				{
+					field: "Libraries",
+					table: "Library",
+					type: "one-to-many"
+				},
+				{
+					field: "Occurrences",
+					table: "Occurrence",
+					type: "one-to-many"
+				},
+				{
+					field: "Assignment",
+					table: "Assignment",
+					type: "many-to-one"
+				}
+			],
 			feature: [
 				{
 					field: "Features",
@@ -395,28 +429,11 @@ const TableMetadata = {
 					type: "many-to-many"
 				}
 			],
-			assignment: [
-				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
-					type: "many-to-many"
-				},
-				{
-					field: "Assignments",
-					table: "Assignment",
-					type: "one-to-many"
-				}
-			],
 			taxonomy: [
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
-					type: "many-to-many"
-				},
-				{
-					field: "Taxonomy",
+					field: "Taxonomies",
 					table: "Taxonomy",
-					type: "many-to-one"
+					type: "many-to-many"
 				}
 			],
 			taxonomicHierarchy: [
@@ -426,16 +443,23 @@ const TableMetadata = {
 					type: "many-to-many"
 				}
 			],
-			taxonomySpotlight: [
+			taxonomicBackbone: [
 				{
 					field: "TaxonomicHierarchies",
 					table: "TaxonomicHierarchy",
 					type: "many-to-many"
 				},
 				{
-					field: "Taxonomy",
-					table: "Taxonomy",
+					field: "TaxonomicBackbone",
+					table: "TaxonomicBackbone",
 					type: "many-to-one"
+				}
+			],
+			taxonomySpotlight: [
+				{
+					field: "Taxonomies",
+					table: "Taxonomy",
+					type: "many-to-many"
 				},
 				{
 					field: "TaxonomySpotlights",
@@ -532,7 +556,7 @@ const TableMetadata = {
 	},
 	assay: {
 		plural: "Assays",
-		description: "Molecular targets, primer sequences, primer references, and expected amplicon sizes for specific molecular analyses.",
+		description: "Molecular targets, primer sequences, primer references, and expected amplicon sizes for specific molecular Analyses.",
 		schema: PrismaZodTypes.AssaySchema,
 		enumSchema: PrismaZodTypes.AssayScalarFieldEnumSchema,
 		titleField: "assay_name",
@@ -624,6 +648,18 @@ const TableMetadata = {
 					type: "one-to-many"
 				}
 			],
+			assignment: [
+				{
+					field: "Analyses",
+					table: "Analysis",
+					type: "one-to-many"
+				},
+				{
+					field: "Assignments",
+					table: "Assignment",
+					type: "one-to-many"
+				}
+			],
 			feature: [
 				{
 					field: "Libraries",
@@ -641,33 +677,21 @@ const TableMetadata = {
 					type: "many-to-many"
 				}
 			],
-			assignment: [
-				{
-					field: "Analyses",
-					table: "Analysis",
-					type: "one-to-many"
-				},
-				{
-					field: "Assignments",
-					table: "Assignment",
-					type: "one-to-many"
-				}
-			],
 			taxonomy: [
 				{
-					field: "Analyses",
-					table: "Analysis",
+					field: "Libraries",
+					table: "Library",
 					type: "one-to-many"
 				},
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
-					type: "one-to-many"
-				},
-				{
-					field: "Taxonomy",
-					table: "Taxonomy",
+					field: "Sample",
+					table: "Sample",
 					type: "many-to-one"
+				},
+				{
+					field: "Taxonomies",
+					table: "Taxonomy",
+					type: "many-to-many"
 				}
 			],
 			taxonomicHierarchy: [
@@ -679,24 +703,36 @@ const TableMetadata = {
 				{
 					field: "TaxonomicHierarchies",
 					table: "TaxonomicHierarchy",
-					type: "one-to-many"
+					type: "many-to-many"
 				}
 			],
-			taxonomySpotlight: [
+			taxonomicBackbone: [
 				{
 					field: "Analyses",
 					table: "Analysis",
 					type: "one-to-many"
 				},
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
+					field: "TaxonomicBackbone",
+					table: "TaxonomicBackbone",
+					type: "many-to-one"
+				}
+			],
+			taxonomySpotlight: [
+				{
+					field: "Libraries",
+					table: "Library",
 					type: "one-to-many"
 				},
 				{
-					field: "Taxonomy",
-					table: "Taxonomy",
+					field: "Sample",
+					table: "Sample",
 					type: "many-to-one"
+				},
+				{
+					field: "Taxonomies",
+					table: "Taxonomy",
+					type: "many-to-many"
 				},
 				{
 					field: "TaxonomySpotlights",
@@ -763,7 +799,7 @@ const TableMetadata = {
 	},
 	assayPrep: {
 		plural: "AssayPreps",
-		description: "Protocol-specific details describing the laboratory procedures used to perform an assay, such as the chemicals, instruments, and conditions employed for sample processing and sequencing.",
+		description: "Protocol-specific details describing the laboratory procedures used to perform an Assay, such as the chemicals, instruments, and conditions employed for Sample processing and sequencing.",
 		schema: PrismaZodTypes.AssayPrepSchema,
 		enumSchema: PrismaZodTypes.AssayPrepScalarFieldEnumSchema,
 		titleField: [
@@ -863,23 +899,6 @@ const TableMetadata = {
 					type: "one-to-many"
 				}
 			],
-			feature: [
-				{
-					field: "Libraries",
-					table: "Library",
-					type: "one-to-many"
-				},
-				{
-					field: "Sample",
-					table: "Sample",
-					type: "many-to-one"
-				},
-				{
-					field: "Features",
-					table: "Feature",
-					type: "many-to-many"
-				}
-			],
 			assignment: [
 				{
 					field: "Libraries",
@@ -897,6 +916,23 @@ const TableMetadata = {
 					type: "many-to-one"
 				}
 			],
+			feature: [
+				{
+					field: "Libraries",
+					table: "Library",
+					type: "one-to-many"
+				},
+				{
+					field: "Sample",
+					table: "Sample",
+					type: "many-to-one"
+				},
+				{
+					field: "Features",
+					table: "Feature",
+					type: "many-to-many"
+				}
+			],
 			taxonomy: [
 				{
 					field: "Libraries",
@@ -909,14 +945,9 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
-					type: "many-to-many"
-				},
-				{
-					field: "Taxonomy",
+					field: "Taxonomies",
 					table: "Taxonomy",
-					type: "many-to-one"
+					type: "many-to-many"
 				}
 			],
 			taxonomicHierarchy: [
@@ -936,6 +967,23 @@ const TableMetadata = {
 					type: "many-to-many"
 				}
 			],
+			taxonomicBackbone: [
+				{
+					field: "Libraries",
+					table: "Library",
+					type: "one-to-many"
+				},
+				{
+					field: "Analyses",
+					table: "Analysis",
+					type: "many-to-many"
+				},
+				{
+					field: "TaxonomicBackbone",
+					table: "TaxonomicBackbone",
+					type: "many-to-one"
+				}
+			],
 			taxonomySpotlight: [
 				{
 					field: "Libraries",
@@ -948,14 +996,9 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
-					type: "many-to-many"
-				},
-				{
-					field: "Taxonomy",
+					field: "Taxonomies",
 					table: "Taxonomy",
-					type: "many-to-one"
+					type: "many-to-many"
 				},
 				{
 					field: "TaxonomySpotlights",
@@ -1146,18 +1189,6 @@ const TableMetadata = {
 					type: "one-to-many"
 				}
 			],
-			feature: [
-				{
-					field: "Sample",
-					table: "Sample",
-					type: "many-to-one"
-				},
-				{
-					field: "Features",
-					table: "Feature",
-					type: "many-to-many"
-				}
-			],
 			assignment: [
 				{
 					field: "Occurrences",
@@ -1170,6 +1201,18 @@ const TableMetadata = {
 					type: "many-to-one"
 				}
 			],
+			feature: [
+				{
+					field: "Sample",
+					table: "Sample",
+					type: "many-to-one"
+				},
+				{
+					field: "Features",
+					table: "Feature",
+					type: "many-to-many"
+				}
+			],
 			taxonomy: [
 				{
 					field: "Sample",
@@ -1177,14 +1220,9 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
-					type: "many-to-many"
-				},
-				{
-					field: "Taxonomy",
+					field: "Taxonomies",
 					table: "Taxonomy",
-					type: "many-to-one"
+					type: "many-to-many"
 				}
 			],
 			taxonomicHierarchy: [
@@ -1199,6 +1237,18 @@ const TableMetadata = {
 					type: "many-to-many"
 				}
 			],
+			taxonomicBackbone: [
+				{
+					field: "Analyses",
+					table: "Analysis",
+					type: "many-to-many"
+				},
+				{
+					field: "TaxonomicBackbone",
+					table: "TaxonomicBackbone",
+					type: "many-to-one"
+				}
+			],
 			taxonomySpotlight: [
 				{
 					field: "Sample",
@@ -1206,14 +1256,9 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
-					type: "many-to-many"
-				},
-				{
-					field: "Taxonomy",
+					field: "Taxonomies",
 					table: "Taxonomy",
-					type: "many-to-one"
+					type: "many-to-many"
 				},
 				{
 					field: "TaxonomySpotlights",
@@ -1294,8 +1339,8 @@ const TableMetadata = {
 		],
 		subFields: [
 			"assay_name",
-			"Features",
-			"Taxonomies",
+			"Assignments",
+			"TaxonomicHierarchies",
 			"trusted"
 		],
 		relations: [
@@ -1307,6 +1352,11 @@ const TableMetadata = {
 			{
 				field: "Assay",
 				table: "Assay",
+				type: "many-to-one"
+			},
+			{
+				field: "TaxonomicBackbone",
+				table: "TaxonomicBackbone",
 				type: "many-to-one"
 			},
 			{
@@ -1327,7 +1377,7 @@ const TableMetadata = {
 			{
 				field: "TaxonomicHierarchies",
 				table: "TaxonomicHierarchy",
-				type: "one-to-many"
+				type: "many-to-many"
 			},
 			{
 				field: "Tags",
@@ -1393,6 +1443,13 @@ const TableMetadata = {
 					type: "one-to-many"
 				}
 			],
+			assignment: [
+				{
+					field: "Assignments",
+					table: "Assignment",
+					type: "one-to-many"
+				}
+			],
 			feature: [
 				{
 					field: "Occurrences",
@@ -1405,18 +1462,11 @@ const TableMetadata = {
 					type: "many-to-one"
 				}
 			],
-			assignment: [
-				{
-					field: "Assignments",
-					table: "Assignment",
-					type: "one-to-many"
-				}
-			],
 			taxonomy: [
 				{
 					field: "TaxonomicHierarchies",
 					table: "TaxonomicHierarchy",
-					type: "one-to-many"
+					type: "many-to-many"
 				},
 				{
 					field: "Taxonomy",
@@ -1428,14 +1478,21 @@ const TableMetadata = {
 				{
 					field: "TaxonomicHierarchies",
 					table: "TaxonomicHierarchy",
-					type: "one-to-many"
+					type: "many-to-many"
+				}
+			],
+			taxonomicBackbone: [
+				{
+					field: "TaxonomicBackbone",
+					table: "TaxonomicBackbone",
+					type: "many-to-one"
 				}
 			],
 			taxonomySpotlight: [
 				{
 					field: "TaxonomicHierarchies",
 					table: "TaxonomicHierarchy",
-					type: "one-to-many"
+					type: "many-to-many"
 				},
 				{
 					field: "Taxonomy",
@@ -1507,7 +1564,7 @@ const TableMetadata = {
 	},
 	occurrence: {
 		plural: "Occurrences",
-		description: "Individual detection records linking samples to specific Features (DNA sequences), including their quantified abundance as determined by the analysis of sequencing data.",
+		description: "Individual detection records linking samples to specific Features (DNA sequences), including their quantified abundance as determined by the Analysis of sequencing data.",
 		schema: PrismaZodTypes.OccurrenceSchema,
 		enumSchema: PrismaZodTypes.OccurrenceScalarFieldEnumSchema,
 		titleField: [
@@ -1606,17 +1663,17 @@ const TableMetadata = {
 					type: "many-to-one"
 				}
 			],
-			feature: [
-				{
-					field: "Feature",
-					table: "Feature",
-					type: "many-to-one"
-				}
-			],
 			assignment: [
 				{
 					field: "Assignment",
 					table: "Assignment",
+					type: "many-to-one"
+				}
+			],
+			feature: [
+				{
+					field: "Feature",
+					table: "Feature",
 					type: "many-to-one"
 				}
 			],
@@ -1641,6 +1698,18 @@ const TableMetadata = {
 				{
 					field: "TaxonomicHierarchy",
 					table: "TaxonomicHierarchy",
+					type: "many-to-one"
+				}
+			],
+			taxonomicBackbone: [
+				{
+					field: "Analysis",
+					table: "Analysis",
+					type: "many-to-one"
+				},
+				{
+					field: "TaxonomicBackbone",
+					table: "TaxonomicBackbone",
 					type: "many-to-one"
 				}
 			],
@@ -1743,14 +1812,278 @@ const TableMetadata = {
 			]
 		}
 	},
+	assignment: {
+		plural: "Assignments",
+		description: "Taxonomic assignments for each Feature (DNA sequence) to a specific organism, including the confidence of the assignment.",
+		schema: PrismaZodTypes.AssignmentSchema,
+		enumSchema: PrismaZodTypes.AssignmentScalarFieldEnumSchema,
+		titleField: [
+			"project_id",
+			"analysis_run_name",
+			"featureid"
+		],
+		subFields: [
+			"Analysis",
+			"taxonomy",
+			"Confidence"
+		],
+		relations: [
+			{
+				field: "Project",
+				table: "Project",
+				type: "many-to-one"
+			},
+			{
+				field: "Analysis",
+				table: "Analysis",
+				type: "many-to-one"
+			},
+			{
+				field: "Feature",
+				table: "Feature",
+				type: "many-to-one"
+			},
+			{
+				field: "TaxonomicBackbone",
+				table: "TaxonomicBackbone",
+				type: "many-to-one"
+			},
+			{
+				field: "Taxonomy",
+				table: "Taxonomy",
+				type: "many-to-one"
+			},
+			{
+				field: "TaxonomicHierarchy",
+				table: "TaxonomicHierarchy",
+				type: "many-to-one"
+			},
+			{
+				field: "Occurrences",
+				table: "Occurrence",
+				type: "one-to-many"
+			}
+		],
+		relationPaths: {
+			project: [
+				{
+					field: "Project",
+					table: "Project",
+					type: "many-to-one"
+				}
+			],
+			sample: [
+				{
+					field: "Occurrences",
+					table: "Occurrence",
+					type: "one-to-many"
+				},
+				{
+					field: "Library",
+					table: "Library",
+					type: "many-to-one"
+				},
+				{
+					field: "Sample",
+					table: "Sample",
+					type: "many-to-one"
+				}
+			],
+			assay: [
+				{
+					field: "Analysis",
+					table: "Analysis",
+					type: "many-to-one"
+				},
+				{
+					field: "Assay",
+					table: "Assay",
+					type: "many-to-one"
+				}
+			],
+			assayPrep: [
+				{
+					field: "Occurrences",
+					table: "Occurrence",
+					type: "one-to-many"
+				},
+				{
+					field: "Library",
+					table: "Library",
+					type: "many-to-one"
+				},
+				{
+					field: "AssayPrep",
+					table: "AssayPrep",
+					type: "many-to-one"
+				}
+			],
+			library: [
+				{
+					field: "Occurrences",
+					table: "Occurrence",
+					type: "one-to-many"
+				},
+				{
+					field: "Library",
+					table: "Library",
+					type: "many-to-one"
+				}
+			],
+			analysis: [
+				{
+					field: "Analysis",
+					table: "Analysis",
+					type: "many-to-one"
+				}
+			],
+			occurrence: [
+				{
+					field: "Occurrences",
+					table: "Occurrence",
+					type: "one-to-many"
+				}
+			],
+			feature: [
+				{
+					field: "Feature",
+					table: "Feature",
+					type: "many-to-one"
+				}
+			],
+			taxonomy: [
+				{
+					field: "Taxonomy",
+					table: "Taxonomy",
+					type: "many-to-one"
+				}
+			],
+			taxonomicHierarchy: [
+				{
+					field: "TaxonomicHierarchy",
+					table: "TaxonomicHierarchy",
+					type: "many-to-one"
+				}
+			],
+			taxonomicBackbone: [
+				{
+					field: "TaxonomicBackbone",
+					table: "TaxonomicBackbone",
+					type: "many-to-one"
+				}
+			],
+			taxonomySpotlight: [
+				{
+					field: "Taxonomy",
+					table: "Taxonomy",
+					type: "many-to-one"
+				},
+				{
+					field: "TaxonomySpotlights",
+					table: "TaxonomySpotlight",
+					type: "one-to-many"
+				}
+			],
+			tag: [
+				{
+					field: "Analysis",
+					table: "Analysis",
+					type: "many-to-one"
+				},
+				{
+					field: "Tags",
+					table: "Tag",
+					type: "many-to-many"
+				}
+			],
+			alphaDiversity: [
+				{
+					field: "Occurrences",
+					table: "Occurrence",
+					type: "one-to-many"
+				},
+				{
+					field: "Library",
+					table: "Library",
+					type: "many-to-one"
+				},
+				{
+					field: "AlphaDiversityIndexes",
+					table: "AlphaDiversityIndex",
+					type: "one-to-many"
+				},
+				{
+					field: "AlphaDiversity",
+					table: "AlphaDiversity",
+					type: "many-to-one"
+				}
+			],
+			alphaDiversityIndex: [
+				{
+					field: "Occurrences",
+					table: "Occurrence",
+					type: "one-to-many"
+				},
+				{
+					field: "Library",
+					table: "Library",
+					type: "many-to-one"
+				},
+				{
+					field: "AlphaDiversityIndexes",
+					table: "AlphaDiversityIndex",
+					type: "one-to-many"
+				}
+			],
+			blastQuery: [
+				{
+					field: "Analysis",
+					table: "Analysis",
+					type: "many-to-one"
+				},
+				{
+					field: "Assay",
+					table: "Assay",
+					type: "many-to-one"
+				},
+				{
+					field: "BlastQueries",
+					table: "BlastQuery",
+					type: "one-to-many"
+				}
+			],
+			blastQueryResult: [
+				{
+					field: "Analysis",
+					table: "Analysis",
+					type: "many-to-one"
+				},
+				{
+					field: "Assay",
+					table: "Assay",
+					type: "many-to-one"
+				},
+				{
+					field: "BlastQueries",
+					table: "BlastQuery",
+					type: "one-to-many"
+				},
+				{
+					field: "BlastQueryResults",
+					table: "BlastQueryResult",
+					type: "one-to-many"
+				}
+			]
+		}
+	},
 	feature: {
 		plural: "Features",
-		description: "Unique DNA sequences (e.g., ASVs) found in samples, typically representing distinct organisms, with their taxonomic classifications.",
+		description: "Unique DNA sequences (e.g., ASVs) found in Samples, typically representing distinct organisms, with their taxonomic classifications.",
 		schema: PrismaZodTypes.FeatureSchema,
 		enumSchema: PrismaZodTypes.FeatureScalarFieldEnumSchema,
 		titleField: "featureid",
 		subFields: [
-			"Analyses",
+			"Samples",
 			"dna_sequence",
 			"sequenceLength_ODE"
 		],
@@ -1892,6 +2225,18 @@ const TableMetadata = {
 					type: "many-to-one"
 				}
 			],
+			taxonomicBackbone: [
+				{
+					field: "Assignments",
+					table: "Assignment",
+					type: "one-to-many"
+				},
+				{
+					field: "TaxonomicBackbone",
+					table: "TaxonomicBackbone",
+					type: "many-to-one"
+				}
+			],
 			taxonomySpotlight: [
 				{
 					field: "Assignments",
@@ -1986,253 +2331,6 @@ const TableMetadata = {
 			]
 		}
 	},
-	assignment: {
-		plural: "Assignments",
-		description: "Taxonomic assignments for each Feature (DNA sequence) to a specific organism, including the confidence of the assignment.",
-		schema: PrismaZodTypes.AssignmentSchema,
-		enumSchema: PrismaZodTypes.AssignmentScalarFieldEnumSchema,
-		titleField: [
-			"project_id",
-			"analysis_run_name",
-			"featureid"
-		],
-		subFields: [
-			"Analysis",
-			"TaxonomicHierarchy",
-			"Confidence"
-		],
-		relations: [
-			{
-				field: "Project",
-				table: "Project",
-				type: "many-to-one"
-			},
-			{
-				field: "Analysis",
-				table: "Analysis",
-				type: "many-to-one"
-			},
-			{
-				field: "Feature",
-				table: "Feature",
-				type: "many-to-one"
-			},
-			{
-				field: "Taxonomy",
-				table: "Taxonomy",
-				type: "many-to-one"
-			},
-			{
-				field: "TaxonomicHierarchy",
-				table: "TaxonomicHierarchy",
-				type: "many-to-one"
-			},
-			{
-				field: "Occurrences",
-				table: "Occurrence",
-				type: "one-to-many"
-			}
-		],
-		relationPaths: {
-			project: [
-				{
-					field: "Project",
-					table: "Project",
-					type: "many-to-one"
-				}
-			],
-			sample: [
-				{
-					field: "TaxonomicHierarchy",
-					table: "TaxonomicHierarchy",
-					type: "many-to-one"
-				},
-				{
-					field: "Samples",
-					table: "Sample",
-					type: "many-to-many"
-				}
-			],
-			assay: [
-				{
-					field: "Analysis",
-					table: "Analysis",
-					type: "many-to-one"
-				},
-				{
-					field: "Assay",
-					table: "Assay",
-					type: "many-to-one"
-				}
-			],
-			assayPrep: [
-				{
-					field: "Occurrences",
-					table: "Occurrence",
-					type: "one-to-many"
-				},
-				{
-					field: "Library",
-					table: "Library",
-					type: "many-to-one"
-				},
-				{
-					field: "AssayPrep",
-					table: "AssayPrep",
-					type: "many-to-one"
-				}
-			],
-			library: [
-				{
-					field: "Occurrences",
-					table: "Occurrence",
-					type: "one-to-many"
-				},
-				{
-					field: "Library",
-					table: "Library",
-					type: "many-to-one"
-				}
-			],
-			analysis: [
-				{
-					field: "Analysis",
-					table: "Analysis",
-					type: "many-to-one"
-				}
-			],
-			occurrence: [
-				{
-					field: "Occurrences",
-					table: "Occurrence",
-					type: "one-to-many"
-				}
-			],
-			feature: [
-				{
-					field: "Feature",
-					table: "Feature",
-					type: "many-to-one"
-				}
-			],
-			taxonomy: [
-				{
-					field: "Taxonomy",
-					table: "Taxonomy",
-					type: "many-to-one"
-				}
-			],
-			taxonomicHierarchy: [
-				{
-					field: "TaxonomicHierarchy",
-					table: "TaxonomicHierarchy",
-					type: "many-to-one"
-				}
-			],
-			taxonomySpotlight: [
-				{
-					field: "Taxonomy",
-					table: "Taxonomy",
-					type: "many-to-one"
-				},
-				{
-					field: "TaxonomySpotlights",
-					table: "TaxonomySpotlight",
-					type: "one-to-many"
-				}
-			],
-			tag: [
-				{
-					field: "Analysis",
-					table: "Analysis",
-					type: "many-to-one"
-				},
-				{
-					field: "Tags",
-					table: "Tag",
-					type: "many-to-many"
-				}
-			],
-			alphaDiversity: [
-				{
-					field: "Occurrences",
-					table: "Occurrence",
-					type: "one-to-many"
-				},
-				{
-					field: "Library",
-					table: "Library",
-					type: "many-to-one"
-				},
-				{
-					field: "AlphaDiversityIndexes",
-					table: "AlphaDiversityIndex",
-					type: "one-to-many"
-				},
-				{
-					field: "AlphaDiversity",
-					table: "AlphaDiversity",
-					type: "many-to-one"
-				}
-			],
-			alphaDiversityIndex: [
-				{
-					field: "Occurrences",
-					table: "Occurrence",
-					type: "one-to-many"
-				},
-				{
-					field: "Library",
-					table: "Library",
-					type: "many-to-one"
-				},
-				{
-					field: "AlphaDiversityIndexes",
-					table: "AlphaDiversityIndex",
-					type: "one-to-many"
-				}
-			],
-			blastQuery: [
-				{
-					field: "Analysis",
-					table: "Analysis",
-					type: "many-to-one"
-				},
-				{
-					field: "Assay",
-					table: "Assay",
-					type: "many-to-one"
-				},
-				{
-					field: "BlastQueries",
-					table: "BlastQuery",
-					type: "one-to-many"
-				}
-			],
-			blastQueryResult: [
-				{
-					field: "Analysis",
-					table: "Analysis",
-					type: "many-to-one"
-				},
-				{
-					field: "Assay",
-					table: "Assay",
-					type: "many-to-one"
-				},
-				{
-					field: "BlastQueries",
-					table: "BlastQuery",
-					type: "one-to-many"
-				},
-				{
-					field: "BlastQueryResults",
-					table: "BlastQueryResult",
-					type: "one-to-many"
-				}
-			]
-		}
-	},
 	taxonomy: {
 		plural: "Taxonomies",
 		description: "The scientific classification of organisms into a hierarchical system.",
@@ -2240,10 +2338,15 @@ const TableMetadata = {
 		enumSchema: PrismaZodTypes.TaxonomyScalarFieldEnumSchema,
 		titleField: "taxonomy",
 		subFields: [
-			"Assignments",
+			"Samples",
 			"TaxonomicHierarchies"
 		],
 		relations: [
+			{
+				field: "Samples",
+				table: "Sample",
+				type: "many-to-many"
+			},
 			{
 				field: "Assignments",
 				table: "Assignment",
@@ -2263,8 +2366,8 @@ const TableMetadata = {
 		relationPaths: {
 			project: [
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
+					field: "Assignments",
+					table: "Assignment",
 					type: "one-to-many"
 				},
 				{
@@ -2274,11 +2377,6 @@ const TableMetadata = {
 				}
 			],
 			sample: [
-				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
-					type: "one-to-many"
-				},
 				{
 					field: "Samples",
 					table: "Sample",
@@ -2292,9 +2390,9 @@ const TableMetadata = {
 					type: "one-to-many"
 				},
 				{
-					field: "Analysis",
+					field: "Analyses",
 					table: "Analysis",
-					type: "many-to-one"
+					type: "many-to-many"
 				},
 				{
 					field: "Assay",
@@ -2304,19 +2402,14 @@ const TableMetadata = {
 			],
 			assayPrep: [
 				{
-					field: "Assignments",
-					table: "Assignment",
-					type: "one-to-many"
+					field: "Samples",
+					table: "Sample",
+					type: "many-to-many"
 				},
 				{
-					field: "Occurrences",
-					table: "Occurrence",
-					type: "one-to-many"
-				},
-				{
-					field: "Library",
+					field: "Libraries",
 					table: "Library",
-					type: "many-to-one"
+					type: "one-to-many"
 				},
 				{
 					field: "AssayPrep",
@@ -2326,19 +2419,14 @@ const TableMetadata = {
 			],
 			library: [
 				{
-					field: "Assignments",
-					table: "Assignment",
-					type: "one-to-many"
+					field: "Samples",
+					table: "Sample",
+					type: "many-to-many"
 				},
 				{
-					field: "Occurrences",
-					table: "Occurrence",
-					type: "one-to-many"
-				},
-				{
-					field: "Library",
+					field: "Libraries",
 					table: "Library",
-					type: "many-to-one"
+					type: "one-to-many"
 				}
 			],
 			analysis: [
@@ -2348,9 +2436,9 @@ const TableMetadata = {
 					type: "one-to-many"
 				},
 				{
-					field: "Analysis",
+					field: "Analyses",
 					table: "Analysis",
-					type: "many-to-one"
+					type: "many-to-many"
 				}
 			],
 			occurrence: [
@@ -2362,6 +2450,13 @@ const TableMetadata = {
 				{
 					field: "Occurrences",
 					table: "Occurrence",
+					type: "one-to-many"
+				}
+			],
+			assignment: [
+				{
+					field: "Assignments",
+					table: "Assignment",
 					type: "one-to-many"
 				}
 			],
@@ -2377,18 +2472,23 @@ const TableMetadata = {
 					type: "many-to-one"
 				}
 			],
-			assignment: [
-				{
-					field: "Assignments",
-					table: "Assignment",
-					type: "one-to-many"
-				}
-			],
 			taxonomicHierarchy: [
 				{
 					field: "TaxonomicHierarchies",
 					table: "TaxonomicHierarchy",
 					type: "one-to-many"
+				}
+			],
+			taxonomicBackbone: [
+				{
+					field: "TaxonomicHierarchies",
+					table: "TaxonomicHierarchy",
+					type: "one-to-many"
+				},
+				{
+					field: "TaxonomicBackbone",
+					table: "TaxonomicBackbone",
+					type: "many-to-one"
 				}
 			],
 			taxonomySpotlight: [
@@ -2405,9 +2505,9 @@ const TableMetadata = {
 					type: "one-to-many"
 				},
 				{
-					field: "Analysis",
+					field: "Analyses",
 					table: "Analysis",
-					type: "many-to-one"
+					type: "many-to-many"
 				},
 				{
 					field: "Tags",
@@ -2417,19 +2517,14 @@ const TableMetadata = {
 			],
 			alphaDiversity: [
 				{
-					field: "Assignments",
-					table: "Assignment",
-					type: "one-to-many"
+					field: "Samples",
+					table: "Sample",
+					type: "many-to-many"
 				},
 				{
-					field: "Occurrences",
-					table: "Occurrence",
-					type: "one-to-many"
-				},
-				{
-					field: "Library",
+					field: "Libraries",
 					table: "Library",
-					type: "many-to-one"
+					type: "one-to-many"
 				},
 				{
 					field: "AlphaDiversityIndexes",
@@ -2444,19 +2539,14 @@ const TableMetadata = {
 			],
 			alphaDiversityIndex: [
 				{
-					field: "Assignments",
-					table: "Assignment",
-					type: "one-to-many"
+					field: "Samples",
+					table: "Sample",
+					type: "many-to-many"
 				},
 				{
-					field: "Occurrences",
-					table: "Occurrence",
-					type: "one-to-many"
-				},
-				{
-					field: "Library",
+					field: "Libraries",
 					table: "Library",
-					type: "many-to-one"
+					type: "one-to-many"
 				},
 				{
 					field: "AlphaDiversityIndexes",
@@ -2471,9 +2561,9 @@ const TableMetadata = {
 					type: "one-to-many"
 				},
 				{
-					field: "Analysis",
+					field: "Analyses",
 					table: "Analysis",
-					type: "many-to-one"
+					type: "many-to-many"
 				},
 				{
 					field: "Assay",
@@ -2493,9 +2583,9 @@ const TableMetadata = {
 					type: "one-to-many"
 				},
 				{
-					field: "Analysis",
+					field: "Analyses",
 					table: "Analysis",
-					type: "many-to-one"
+					type: "many-to-many"
 				},
 				{
 					field: "Assay",
@@ -2517,67 +2607,32 @@ const TableMetadata = {
 	},
 	taxonomicHierarchy: {
 		plural: "TaxonomicHierarchies",
-		description: "The way an individual Analysis has classified a taxonomy into the hierarchical ranks.",
+		description: "The way an individual Analysis has classified a Taxonomy into the hierarchical ranks.",
 		schema: PrismaZodTypes.TaxonomicHierarchySchema,
 		enumSchema: PrismaZodTypes.TaxonomicHierarchyScalarFieldEnumSchema,
 		titleField: [
-			"project_id",
-			"analysis_run_name",
+			"refDb",
 			"taxonomy"
 		],
 		subFields: [
-			"Analysis",
-			"Samples",
-			"realm",
-			"subrealm",
-			"domain",
-			"superkingdom",
-			"supergroup",
-			"kingdom",
-			"infrakingdom",
-			"subkingdom",
-			"phylum",
-			"division",
-			"subphylum",
-			"subdivision",
-			"class",
-			"subclass",
-			"section",
-			"subsection",
-			"order",
-			"suborder",
-			"family",
-			"subfamily",
-			"genus",
-			"subgenus",
-			"species",
-			"subspecies",
-			"varietas",
-			"forma",
-			"biovar",
-			"serovar",
-			"pathovar",
-			"strain",
-			"clade",
-			"lineage",
-			"group",
-			"type"
+			"Analyses",
+			"Samples"
 		],
 		relations: [
 			{
-				field: "Project",
-				table: "Project",
-				type: "many-to-one"
-			},
-			{
-				field: "Analysis",
-				table: "Analysis",
+				field: "TaxonomicBackbone",
+				table: "TaxonomicBackbone",
 				type: "many-to-one"
 			},
 			{
 				field: "Taxonomy",
 				table: "Taxonomy",
 				type: "many-to-one"
+			},
+			{
+				field: "Analyses",
+				table: "Analysis",
+				type: "many-to-many"
 			},
 			{
 				field: "Samples",
@@ -2593,6 +2648,11 @@ const TableMetadata = {
 		relationPaths: {
 			project: [
 				{
+					field: "Analyses",
+					table: "Analysis",
+					type: "many-to-many"
+				},
+				{
 					field: "Project",
 					table: "Project",
 					type: "many-to-one"
@@ -2607,9 +2667,9 @@ const TableMetadata = {
 			],
 			assay: [
 				{
-					field: "Analysis",
+					field: "Analyses",
 					table: "Analysis",
-					type: "many-to-one"
+					type: "many-to-many"
 				},
 				{
 					field: "Assay",
@@ -2619,19 +2679,14 @@ const TableMetadata = {
 			],
 			assayPrep: [
 				{
-					field: "Assignments",
-					table: "Assignment",
-					type: "one-to-many"
+					field: "Samples",
+					table: "Sample",
+					type: "many-to-many"
 				},
 				{
-					field: "Occurrences",
-					table: "Occurrence",
-					type: "one-to-many"
-				},
-				{
-					field: "Library",
+					field: "Libraries",
 					table: "Library",
-					type: "many-to-one"
+					type: "one-to-many"
 				},
 				{
 					field: "AssayPrep",
@@ -2641,26 +2696,21 @@ const TableMetadata = {
 			],
 			library: [
 				{
-					field: "Assignments",
-					table: "Assignment",
-					type: "one-to-many"
+					field: "Samples",
+					table: "Sample",
+					type: "many-to-many"
 				},
 				{
-					field: "Occurrences",
-					table: "Occurrence",
-					type: "one-to-many"
-				},
-				{
-					field: "Library",
+					field: "Libraries",
 					table: "Library",
-					type: "many-to-one"
+					type: "one-to-many"
 				}
 			],
 			analysis: [
 				{
-					field: "Analysis",
+					field: "Analyses",
 					table: "Analysis",
-					type: "many-to-one"
+					type: "many-to-many"
 				}
 			],
 			occurrence: [
@@ -2672,6 +2722,13 @@ const TableMetadata = {
 				{
 					field: "Occurrences",
 					table: "Occurrence",
+					type: "one-to-many"
+				}
+			],
+			assignment: [
+				{
+					field: "Assignments",
+					table: "Assignment",
 					type: "one-to-many"
 				}
 			],
@@ -2687,17 +2744,17 @@ const TableMetadata = {
 					type: "many-to-one"
 				}
 			],
-			assignment: [
-				{
-					field: "Assignments",
-					table: "Assignment",
-					type: "one-to-many"
-				}
-			],
 			taxonomy: [
 				{
 					field: "Taxonomy",
 					table: "Taxonomy",
+					type: "many-to-one"
+				}
+			],
+			taxonomicBackbone: [
+				{
+					field: "TaxonomicBackbone",
+					table: "TaxonomicBackbone",
 					type: "many-to-one"
 				}
 			],
@@ -2715,9 +2772,9 @@ const TableMetadata = {
 			],
 			tag: [
 				{
-					field: "Analysis",
+					field: "Analyses",
 					table: "Analysis",
-					type: "many-to-one"
+					type: "many-to-many"
 				},
 				{
 					field: "Tags",
@@ -2727,19 +2784,14 @@ const TableMetadata = {
 			],
 			alphaDiversity: [
 				{
-					field: "Assignments",
-					table: "Assignment",
-					type: "one-to-many"
+					field: "Samples",
+					table: "Sample",
+					type: "many-to-many"
 				},
 				{
-					field: "Occurrences",
-					table: "Occurrence",
-					type: "one-to-many"
-				},
-				{
-					field: "Library",
+					field: "Libraries",
 					table: "Library",
-					type: "many-to-one"
+					type: "one-to-many"
 				},
 				{
 					field: "AlphaDiversityIndexes",
@@ -2754,19 +2806,14 @@ const TableMetadata = {
 			],
 			alphaDiversityIndex: [
 				{
-					field: "Assignments",
-					table: "Assignment",
-					type: "one-to-many"
+					field: "Samples",
+					table: "Sample",
+					type: "many-to-many"
 				},
 				{
-					field: "Occurrences",
-					table: "Occurrence",
-					type: "one-to-many"
-				},
-				{
-					field: "Library",
+					field: "Libraries",
 					table: "Library",
-					type: "many-to-one"
+					type: "one-to-many"
 				},
 				{
 					field: "AlphaDiversityIndexes",
@@ -2776,9 +2823,9 @@ const TableMetadata = {
 			],
 			blastQuery: [
 				{
-					field: "Analysis",
+					field: "Analyses",
 					table: "Analysis",
-					type: "many-to-one"
+					type: "many-to-many"
 				},
 				{
 					field: "Assay",
@@ -2793,9 +2840,254 @@ const TableMetadata = {
 			],
 			blastQueryResult: [
 				{
-					field: "Analysis",
+					field: "Analyses",
 					table: "Analysis",
+					type: "many-to-many"
+				},
+				{
+					field: "Assay",
+					table: "Assay",
 					type: "many-to-one"
+				},
+				{
+					field: "BlastQueries",
+					table: "BlastQuery",
+					type: "one-to-many"
+				},
+				{
+					field: "BlastQueryResults",
+					table: "BlastQueryResult",
+					type: "one-to-many"
+				}
+			]
+		}
+	},
+	taxonomicBackbone: {
+		plural: "TaxonomicBackbones",
+		description: "",
+		schema: PrismaZodTypes.TaxonomicBackboneSchema,
+		enumSchema: PrismaZodTypes.TaxonomicBackboneScalarFieldEnumSchema,
+		titleField: "refDb",
+		relations: [
+			{
+				field: "Analyses",
+				table: "Analysis",
+				type: "one-to-many"
+			},
+			{
+				field: "Assignments",
+				table: "Assignment",
+				type: "one-to-many"
+			},
+			{
+				field: "TaxonomicHierarchies",
+				table: "TaxonomicHierarchy",
+				type: "one-to-many"
+			}
+		],
+		relationPaths: {
+			project: [
+				{
+					field: "Analyses",
+					table: "Analysis",
+					type: "one-to-many"
+				},
+				{
+					field: "Project",
+					table: "Project",
+					type: "many-to-one"
+				}
+			],
+			sample: [
+				{
+					field: "TaxonomicHierarchies",
+					table: "TaxonomicHierarchy",
+					type: "one-to-many"
+				},
+				{
+					field: "Samples",
+					table: "Sample",
+					type: "many-to-many"
+				}
+			],
+			assay: [
+				{
+					field: "Analyses",
+					table: "Analysis",
+					type: "one-to-many"
+				},
+				{
+					field: "Assay",
+					table: "Assay",
+					type: "many-to-one"
+				}
+			],
+			assayPrep: [
+				{
+					field: "Analyses",
+					table: "Analysis",
+					type: "one-to-many"
+				},
+				{
+					field: "Libraries",
+					table: "Library",
+					type: "many-to-many"
+				},
+				{
+					field: "AssayPrep",
+					table: "AssayPrep",
+					type: "many-to-one"
+				}
+			],
+			library: [
+				{
+					field: "Analyses",
+					table: "Analysis",
+					type: "one-to-many"
+				},
+				{
+					field: "Libraries",
+					table: "Library",
+					type: "many-to-many"
+				}
+			],
+			analysis: [
+				{
+					field: "Analyses",
+					table: "Analysis",
+					type: "one-to-many"
+				}
+			],
+			occurrence: [
+				{
+					field: "Analyses",
+					table: "Analysis",
+					type: "one-to-many"
+				},
+				{
+					field: "Occurrences",
+					table: "Occurrence",
+					type: "one-to-many"
+				}
+			],
+			assignment: [
+				{
+					field: "Assignments",
+					table: "Assignment",
+					type: "one-to-many"
+				}
+			],
+			feature: [
+				{
+					field: "Assignments",
+					table: "Assignment",
+					type: "one-to-many"
+				},
+				{
+					field: "Feature",
+					table: "Feature",
+					type: "many-to-one"
+				}
+			],
+			taxonomy: [
+				{
+					field: "Assignments",
+					table: "Assignment",
+					type: "one-to-many"
+				},
+				{
+					field: "Taxonomy",
+					table: "Taxonomy",
+					type: "many-to-one"
+				}
+			],
+			taxonomicHierarchy: [
+				{
+					field: "TaxonomicHierarchies",
+					table: "TaxonomicHierarchy",
+					type: "one-to-many"
+				}
+			],
+			taxonomySpotlight: [
+				{
+					field: "Assignments",
+					table: "Assignment",
+					type: "one-to-many"
+				},
+				{
+					field: "Taxonomy",
+					table: "Taxonomy",
+					type: "many-to-one"
+				},
+				{
+					field: "TaxonomySpotlights",
+					table: "TaxonomySpotlight",
+					type: "one-to-many"
+				}
+			],
+			tag: [
+				{
+					field: "Analyses",
+					table: "Analysis",
+					type: "one-to-many"
+				},
+				{
+					field: "Tags",
+					table: "Tag",
+					type: "many-to-many"
+				}
+			],
+			alphaDiversity: [
+				{
+					field: "Analyses",
+					table: "Analysis",
+					type: "one-to-many"
+				},
+				{
+					field: "AlphaDiversities",
+					table: "AlphaDiversity",
+					type: "one-to-many"
+				}
+			],
+			alphaDiversityIndex: [
+				{
+					field: "Analyses",
+					table: "Analysis",
+					type: "one-to-many"
+				},
+				{
+					field: "AlphaDiversities",
+					table: "AlphaDiversity",
+					type: "one-to-many"
+				},
+				{
+					field: "AlphaDiversityIndexes",
+					table: "AlphaDiversityIndex",
+					type: "one-to-many"
+				}
+			],
+			blastQuery: [
+				{
+					field: "Analyses",
+					table: "Analysis",
+					type: "one-to-many"
+				},
+				{
+					field: "Assay",
+					table: "Assay",
+					type: "many-to-one"
+				},
+				{
+					field: "BlastQueries",
+					table: "BlastQuery",
+					type: "one-to-many"
+				}
+			],
+			blastQueryResult: [
+				{
+					field: "Analyses",
+					table: "Analysis",
+					type: "one-to-many"
 				},
 				{
 					field: "Assay",
@@ -2851,11 +3143,6 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
-					type: "one-to-many"
-				},
-				{
 					field: "Samples",
 					table: "Sample",
 					type: "many-to-many"
@@ -2868,8 +3155,8 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
+					field: "Assignments",
+					table: "Assignment",
 					type: "one-to-many"
 				},
 				{
@@ -2890,19 +3177,14 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "Assignments",
-					table: "Assignment",
-					type: "one-to-many"
+					field: "Samples",
+					table: "Sample",
+					type: "many-to-many"
 				},
 				{
-					field: "Occurrences",
-					table: "Occurrence",
-					type: "one-to-many"
-				},
-				{
-					field: "Library",
+					field: "Libraries",
 					table: "Library",
-					type: "many-to-one"
+					type: "one-to-many"
 				},
 				{
 					field: "AssayPrep",
@@ -2917,19 +3199,14 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "Assignments",
-					table: "Assignment",
-					type: "one-to-many"
+					field: "Samples",
+					table: "Sample",
+					type: "many-to-many"
 				},
 				{
-					field: "Occurrences",
-					table: "Occurrence",
-					type: "one-to-many"
-				},
-				{
-					field: "Library",
+					field: "Libraries",
 					table: "Library",
-					type: "many-to-one"
+					type: "one-to-many"
 				}
 			],
 			analysis: [
@@ -2939,8 +3216,8 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
+					field: "Assignments",
+					table: "Assignment",
 					type: "one-to-many"
 				},
 				{
@@ -2966,6 +3243,18 @@ const TableMetadata = {
 					type: "one-to-many"
 				}
 			],
+			assignment: [
+				{
+					field: "Taxonomy",
+					table: "Taxonomy",
+					type: "many-to-one"
+				},
+				{
+					field: "Assignments",
+					table: "Assignment",
+					type: "one-to-many"
+				}
+			],
 			feature: [
 				{
 					field: "Taxonomy",
@@ -2981,18 +3270,6 @@ const TableMetadata = {
 					field: "Feature",
 					table: "Feature",
 					type: "many-to-one"
-				}
-			],
-			assignment: [
-				{
-					field: "Taxonomy",
-					table: "Taxonomy",
-					type: "many-to-one"
-				},
-				{
-					field: "Assignments",
-					table: "Assignment",
-					type: "one-to-many"
 				}
 			],
 			taxonomy: [
@@ -3014,7 +3291,7 @@ const TableMetadata = {
 					type: "one-to-many"
 				}
 			],
-			tag: [
+			taxonomicBackbone: [
 				{
 					field: "Taxonomy",
 					table: "Taxonomy",
@@ -3023,6 +3300,23 @@ const TableMetadata = {
 				{
 					field: "TaxonomicHierarchies",
 					table: "TaxonomicHierarchy",
+					type: "one-to-many"
+				},
+				{
+					field: "TaxonomicBackbone",
+					table: "TaxonomicBackbone",
+					type: "many-to-one"
+				}
+			],
+			tag: [
+				{
+					field: "Taxonomy",
+					table: "Taxonomy",
+					type: "many-to-one"
+				},
+				{
+					field: "Assignments",
+					table: "Assignment",
 					type: "one-to-many"
 				},
 				{
@@ -3043,19 +3337,14 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "Assignments",
-					table: "Assignment",
-					type: "one-to-many"
+					field: "Samples",
+					table: "Sample",
+					type: "many-to-many"
 				},
 				{
-					field: "Occurrences",
-					table: "Occurrence",
-					type: "one-to-many"
-				},
-				{
-					field: "Library",
+					field: "Libraries",
 					table: "Library",
-					type: "many-to-one"
+					type: "one-to-many"
 				},
 				{
 					field: "AlphaDiversityIndexes",
@@ -3075,19 +3364,14 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "Assignments",
-					table: "Assignment",
-					type: "one-to-many"
+					field: "Samples",
+					table: "Sample",
+					type: "many-to-many"
 				},
 				{
-					field: "Occurrences",
-					table: "Occurrence",
-					type: "one-to-many"
-				},
-				{
-					field: "Library",
+					field: "Libraries",
 					table: "Library",
-					type: "many-to-one"
+					type: "one-to-many"
 				},
 				{
 					field: "AlphaDiversityIndexes",
@@ -3102,8 +3386,8 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
+					field: "Assignments",
+					table: "Assignment",
 					type: "one-to-many"
 				},
 				{
@@ -3129,8 +3413,8 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
+					field: "Assignments",
+					table: "Assignment",
 					type: "one-to-many"
 				},
 				{
@@ -3259,6 +3543,18 @@ const TableMetadata = {
 					type: "one-to-many"
 				}
 			],
+			assignment: [
+				{
+					field: "Analyses",
+					table: "Analysis",
+					type: "many-to-many"
+				},
+				{
+					field: "Assignments",
+					table: "Assignment",
+					type: "one-to-many"
+				}
+			],
 			feature: [
 				{
 					field: "Analyses",
@@ -3276,18 +3572,6 @@ const TableMetadata = {
 					type: "many-to-one"
 				}
 			],
-			assignment: [
-				{
-					field: "Analyses",
-					table: "Analysis",
-					type: "many-to-many"
-				},
-				{
-					field: "Assignments",
-					table: "Assignment",
-					type: "one-to-many"
-				}
-			],
 			taxonomy: [
 				{
 					field: "Analyses",
@@ -3297,7 +3581,7 @@ const TableMetadata = {
 				{
 					field: "TaxonomicHierarchies",
 					table: "TaxonomicHierarchy",
-					type: "one-to-many"
+					type: "many-to-many"
 				},
 				{
 					field: "Taxonomy",
@@ -3314,7 +3598,19 @@ const TableMetadata = {
 				{
 					field: "TaxonomicHierarchies",
 					table: "TaxonomicHierarchy",
-					type: "one-to-many"
+					type: "many-to-many"
+				}
+			],
+			taxonomicBackbone: [
+				{
+					field: "Analyses",
+					table: "Analysis",
+					type: "many-to-many"
+				},
+				{
+					field: "TaxonomicBackbone",
+					table: "TaxonomicBackbone",
+					type: "many-to-one"
 				}
 			],
 			taxonomySpotlight: [
@@ -3326,7 +3622,7 @@ const TableMetadata = {
 				{
 					field: "TaxonomicHierarchies",
 					table: "TaxonomicHierarchy",
-					type: "one-to-many"
+					type: "many-to-many"
 				},
 				{
 					field: "Taxonomy",
@@ -3522,28 +3818,6 @@ const TableMetadata = {
 					type: "one-to-many"
 				}
 			],
-			feature: [
-				{
-					field: "AlphaDiversityIndexes",
-					table: "AlphaDiversityIndex",
-					type: "one-to-many"
-				},
-				{
-					field: "Library",
-					table: "Library",
-					type: "many-to-one"
-				},
-				{
-					field: "Sample",
-					table: "Sample",
-					type: "many-to-one"
-				},
-				{
-					field: "Features",
-					table: "Feature",
-					type: "many-to-many"
-				}
-			],
 			assignment: [
 				{
 					field: "AlphaDiversityIndexes",
@@ -3566,6 +3840,28 @@ const TableMetadata = {
 					type: "many-to-one"
 				}
 			],
+			feature: [
+				{
+					field: "AlphaDiversityIndexes",
+					table: "AlphaDiversityIndex",
+					type: "one-to-many"
+				},
+				{
+					field: "Library",
+					table: "Library",
+					type: "many-to-one"
+				},
+				{
+					field: "Sample",
+					table: "Sample",
+					type: "many-to-one"
+				},
+				{
+					field: "Features",
+					table: "Feature",
+					type: "many-to-many"
+				}
+			],
 			taxonomy: [
 				{
 					field: "AlphaDiversityIndexes",
@@ -3583,14 +3879,9 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
-					type: "many-to-many"
-				},
-				{
-					field: "Taxonomy",
+					field: "Taxonomies",
 					table: "Taxonomy",
-					type: "many-to-one"
+					type: "many-to-many"
 				}
 			],
 			taxonomicHierarchy: [
@@ -3615,6 +3906,18 @@ const TableMetadata = {
 					type: "many-to-many"
 				}
 			],
+			taxonomicBackbone: [
+				{
+					field: "Analysis",
+					table: "Analysis",
+					type: "many-to-one"
+				},
+				{
+					field: "TaxonomicBackbone",
+					table: "TaxonomicBackbone",
+					type: "many-to-one"
+				}
+			],
 			taxonomySpotlight: [
 				{
 					field: "AlphaDiversityIndexes",
@@ -3632,14 +3935,9 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
-					type: "many-to-many"
-				},
-				{
-					field: "Taxonomy",
+					field: "Taxonomies",
 					table: "Taxonomy",
-					type: "many-to-one"
+					type: "many-to-many"
 				},
 				{
 					field: "TaxonomySpotlights",
@@ -3805,23 +4103,6 @@ const TableMetadata = {
 					type: "one-to-many"
 				}
 			],
-			feature: [
-				{
-					field: "Library",
-					table: "Library",
-					type: "many-to-one"
-				},
-				{
-					field: "Sample",
-					table: "Sample",
-					type: "many-to-one"
-				},
-				{
-					field: "Features",
-					table: "Feature",
-					type: "many-to-many"
-				}
-			],
 			assignment: [
 				{
 					field: "Library",
@@ -3839,6 +4120,23 @@ const TableMetadata = {
 					type: "many-to-one"
 				}
 			],
+			feature: [
+				{
+					field: "Library",
+					table: "Library",
+					type: "many-to-one"
+				},
+				{
+					field: "Sample",
+					table: "Sample",
+					type: "many-to-one"
+				},
+				{
+					field: "Features",
+					table: "Feature",
+					type: "many-to-many"
+				}
+			],
 			taxonomy: [
 				{
 					field: "Library",
@@ -3851,14 +4149,9 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
-					type: "many-to-many"
-				},
-				{
-					field: "Taxonomy",
+					field: "Taxonomies",
 					table: "Taxonomy",
-					type: "many-to-one"
+					type: "many-to-many"
 				}
 			],
 			taxonomicHierarchy: [
@@ -3878,6 +4171,23 @@ const TableMetadata = {
 					type: "many-to-many"
 				}
 			],
+			taxonomicBackbone: [
+				{
+					field: "AlphaDiversity",
+					table: "AlphaDiversity",
+					type: "many-to-one"
+				},
+				{
+					field: "Analysis",
+					table: "Analysis",
+					type: "many-to-one"
+				},
+				{
+					field: "TaxonomicBackbone",
+					table: "TaxonomicBackbone",
+					type: "many-to-one"
+				}
+			],
 			taxonomySpotlight: [
 				{
 					field: "Library",
@@ -3890,14 +4200,9 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
-					type: "many-to-many"
-				},
-				{
-					field: "Taxonomy",
+					field: "Taxonomies",
 					table: "Taxonomy",
-					type: "many-to-one"
+					type: "many-to-many"
 				},
 				{
 					field: "TaxonomySpotlights",
@@ -4083,18 +4388,6 @@ const TableMetadata = {
 					type: "one-to-many"
 				}
 			],
-			feature: [
-				{
-					field: "BlastQueryResults",
-					table: "BlastQueryResult",
-					type: "one-to-many"
-				},
-				{
-					field: "Feature",
-					table: "Feature",
-					type: "many-to-one"
-				}
-			],
 			assignment: [
 				{
 					field: "Assay",
@@ -4117,6 +4410,18 @@ const TableMetadata = {
 					type: "many-to-one"
 				}
 			],
+			feature: [
+				{
+					field: "BlastQueryResults",
+					table: "BlastQueryResult",
+					type: "one-to-many"
+				},
+				{
+					field: "Feature",
+					table: "Feature",
+					type: "many-to-one"
+				}
+			],
 			taxonomy: [
 				{
 					field: "Assay",
@@ -4134,14 +4439,9 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
-					type: "many-to-many"
-				},
-				{
-					field: "Taxonomy",
+					field: "Taxonomies",
 					table: "Taxonomy",
-					type: "many-to-one"
+					type: "many-to-many"
 				}
 			],
 			taxonomicHierarchy: [
@@ -4166,6 +4466,23 @@ const TableMetadata = {
 					type: "many-to-many"
 				}
 			],
+			taxonomicBackbone: [
+				{
+					field: "Assay",
+					table: "Assay",
+					type: "many-to-one"
+				},
+				{
+					field: "Analyses",
+					table: "Analysis",
+					type: "one-to-many"
+				},
+				{
+					field: "TaxonomicBackbone",
+					table: "TaxonomicBackbone",
+					type: "many-to-one"
+				}
+			],
 			taxonomySpotlight: [
 				{
 					field: "Assay",
@@ -4183,14 +4500,9 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
-					type: "many-to-many"
-				},
-				{
-					field: "Taxonomy",
+					field: "Taxonomies",
 					table: "Taxonomy",
-					type: "many-to-one"
+					type: "many-to-many"
 				},
 				{
 					field: "TaxonomySpotlights",
@@ -4421,13 +4733,6 @@ const TableMetadata = {
 					type: "one-to-many"
 				}
 			],
-			feature: [
-				{
-					field: "Feature",
-					table: "Feature",
-					type: "many-to-one"
-				}
-			],
 			assignment: [
 				{
 					field: "BlastQuery",
@@ -4455,6 +4760,13 @@ const TableMetadata = {
 					type: "many-to-one"
 				}
 			],
+			feature: [
+				{
+					field: "Feature",
+					table: "Feature",
+					type: "many-to-one"
+				}
+			],
 			taxonomy: [
 				{
 					field: "BlastQuery",
@@ -4477,14 +4789,9 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
-					type: "many-to-many"
-				},
-				{
-					field: "Taxonomy",
+					field: "Taxonomies",
 					table: "Taxonomy",
-					type: "many-to-one"
+					type: "many-to-many"
 				}
 			],
 			taxonomicHierarchy: [
@@ -4514,6 +4821,28 @@ const TableMetadata = {
 					type: "many-to-many"
 				}
 			],
+			taxonomicBackbone: [
+				{
+					field: "BlastQuery",
+					table: "BlastQuery",
+					type: "many-to-one"
+				},
+				{
+					field: "Assay",
+					table: "Assay",
+					type: "many-to-one"
+				},
+				{
+					field: "Analyses",
+					table: "Analysis",
+					type: "one-to-many"
+				},
+				{
+					field: "TaxonomicBackbone",
+					table: "TaxonomicBackbone",
+					type: "many-to-one"
+				}
+			],
 			taxonomySpotlight: [
 				{
 					field: "BlastQuery",
@@ -4536,14 +4865,9 @@ const TableMetadata = {
 					type: "many-to-one"
 				},
 				{
-					field: "TaxonomicHierarchies",
-					table: "TaxonomicHierarchy",
-					type: "many-to-many"
-				},
-				{
-					field: "Taxonomy",
+					field: "Taxonomies",
 					table: "Taxonomy",
-					type: "many-to-one"
+					type: "many-to-many"
 				},
 				{
 					field: "TaxonomySpotlights",
@@ -4634,7 +4958,7 @@ const TableMetadata = {
 } as Record<Uncapitalize<ModelName>, TableMetadataValue>;
 
 export const TableNames = Object.keys(TableMetadata) as Readonly<Uncapitalize<ModelName>[]>;
-export const NonDataTableNames = ["taxonomySpotlight","tag","alphaDiversity","alphaDiversityIndex","blastQuery","blastQueryResult"] as const;
+export const NonDataTableNames = ["taxonomicBackbone","taxonomySpotlight","tag","alphaDiversity","alphaDiversityIndex","blastQuery","blastQueryResult"] as const;
 type NonDataTable = (typeof NonDataTableNames)[number];
 export const DataTableNames = TableNames.filter((t) => !NonDataTableNames.includes(t as NonDataTable)) as Readonly<
 	Exclude<Uncapitalize<ModelName>, NonDataTable>[]

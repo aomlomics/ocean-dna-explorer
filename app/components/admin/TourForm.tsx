@@ -484,7 +484,7 @@ export default function TourForm() {
 						}}
 						disabled={loading}
 					>
-						<option disabled={true}>Pick a Project</option>
+						<option disabled>Pick a Project</option>
 						{projects.map((id) => (
 							<option key={id}>{id}</option>
 						))}
@@ -502,7 +502,7 @@ export default function TourForm() {
 						}}
 						disabled={loading}
 					>
-						<option disabled={true}>Pick an Analysis</option>
+						<option disabled>Pick an Analysis</option>
 						{analyses.map((id) => (
 							<option key={id}>{id}</option>
 						))}
@@ -520,7 +520,7 @@ export default function TourForm() {
 						}}
 						disabled={loading}
 					>
-						<option disabled={true}>Pick a Sample</option>
+						<option disabled>Pick a Sample</option>
 						{samples.map((id) => (
 							<option key={id}>{id}</option>
 						))}
@@ -538,7 +538,7 @@ export default function TourForm() {
 						}}
 						disabled={loading}
 					>
-						<option disabled={true}>Pick a Taxonomy</option>
+						<option disabled>Pick a Taxonomy</option>
 						{taxonomies.map((id) => (
 							<option key={id}>{id}</option>
 						))}
@@ -593,7 +593,7 @@ export default function TourForm() {
 						}}
 						disabled={loading || !featuresEnabled}
 					>
-						<option disabled={true}>Pick a Feature</option>
+						<option disabled>Pick a Feature</option>
 						{!featuresEnabled ? <option>{currFeature}</option> : <></>}
 						{features.map((id) => (
 							<option key={id}>{id}</option>

@@ -2,6 +2,7 @@ import DisableTrustedMode from "@/app/components/explore/DisableTrustedMode";
 import TitleHoverTooltip from "@/app/components/explore/TitleHoverTooltip";
 import { prisma, trustedPrisma } from "@/app/helpers/prisma";
 import { decodeRouteParams, exploreUrl } from "@/app/helpers/utils";
+import type { TaxonomicRank } from "@/types/globals";
 import TableMetadata from "@/types/tableMetadata";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -12,29 +13,48 @@ export async function generateMetadata({
 	params
 }: {
 	params: Promise<{
-		project_id: string;
-		analysis_run_name: string;
+		refDb: string;
 		taxonomy: string;
 	}>;
 }): Promise<Metadata> {
-	const { project_id, analysis_run_name, taxonomy } = await decodeRouteParams(params);
+	const { refDb, taxonomy } = await decodeRouteParams(params);
 
-	const hierarchy = await prisma.taxonomicHierarchy.findUnique({
-		where: {
-			project_id_analysis_run_name_taxonomy: {
-				project_id,
-				analysis_run_name,
-				taxonomy
+	const result = await prisma.$transaction(async (tx) => {
+		const backbone = await prisma.taxonomicBackbone.findUnique({
+			where: {
+				refDb
+			},
+			select: {
+				rankOrder: true
 			}
-		},
-		select: {
-			id: true
+		});
+
+		if (backbone) {
+			const hierarchy = await prisma.taxonomicHierarchy.findUnique({
+				where: {
+					refDb_taxonomy: {
+						refDb,
+						taxonomy
+					}
+				},
+				select: {
+					refDb: true,
+					...backbone.rankOrder.reduce((acc, rank) => ({ ...acc, [rank]: true }), {} as Record<TaxonomicRank, true>)
+				}
+			});
+
+			if (hierarchy) {
+				return { backbone, hierarchy };
+			}
 		}
 	});
 
-	if (hierarchy) {
+	if (result) {
+		const mostSpecificRank =
+			result.backbone.rankOrder.find((rank) => result.hierarchy[rank as TaxonomicRank]) || "taxonomy";
+
 		return {
-			title: `TODO: fill this in | ${TableMetadata.taxonomicHierarchy.plural}`
+			title: `TODO: fill this in similarly to taxonomy, except include information about the refDb | ${TableMetadata.taxonomicHierarchy.plural}`
 		};
 	} else {
 		return {
@@ -44,26 +64,27 @@ export async function generateMetadata({
 }
 
 export default async function Project_id_Analysis_run_name_Taxonomy({
-	params,
-	searchParams
+	params
 }: {
-	params: Promise<{ project_id: string; analysis_run_name: string; taxonomy: string }>;
-	searchParams: Promise<{ view?: string | string[] }>;
+	params: Promise<{ refDb: string; taxonomy: string }>;
 }) {
-	const { project_id, analysis_run_name, taxonomy } = await decodeRouteParams(params);
+	const { refDb, taxonomy } = await decodeRouteParams(params);
 
 	const trustedCheck = await prisma.taxonomicHierarchy.findUnique({
 		where: {
-			project_id_analysis_run_name_taxonomy: {
-				project_id,
-				analysis_run_name,
+			refDb_taxonomy: {
+				refDb,
 				taxonomy
 			}
 		},
 		select: {
-			Analysis: {
+			_count: {
 				select: {
-					trusted: true
+					Analyses: {
+						where: {
+							trusted: true
+						}
+					}
 				}
 			}
 		}
@@ -72,15 +93,14 @@ export default async function Project_id_Analysis_run_name_Taxonomy({
 	if (!trustedCheck) notFound();
 
 	const cookieStore = await cookies();
-	if (!trustedCheck.Analysis.trusted && cookieStore.get("trusted")?.value !== "false") {
+	if (!trustedCheck._count.Analyses && cookieStore.get("trusted")?.value !== "false") {
 		return <DisableTrustedMode />;
 	}
 
 	const hierarchy = (await trustedPrisma.taxonomicHierarchy.findUnique({
 		where: {
-			project_id_analysis_run_name_taxonomy: {
-				project_id,
-				analysis_run_name,
+			refDb_taxonomy: {
+				refDb,
 				taxonomy
 			}
 		}
@@ -91,29 +111,8 @@ export default async function Project_id_Analysis_run_name_Taxonomy({
 			{/* Breadcrumb navigation */}
 			<div className="text-base breadcrumbs">
 				<ul>
-					<li>
-						<Link href="/explore/project" className="text-primary hover:text-primary-focus">
-							Projects
-						</Link>
-					</li>
-					<li>
-						<Link href={exploreUrl({ table: "project", project_id })} className="text-primary hover:text-primary-focus">
-							{project_id}
-						</Link>
-					</li>
-					<li>
-						<Link href="/explore/analysis" className="text-primary hover:text-primary-focus">
-							Analyses
-						</Link>
-					</li>
-					<li>
-						<Link
-							href={exploreUrl({ table: "analysis", project_id, analysis_run_name })}
-							className="text-primary hover:text-primary-focus"
-						>
-							{analysis_run_name}
-						</Link>
-					</li>
+					<li>Taxonomic Backbones</li>
+					<li>{refDb}</li>
 					<li>
 						<Link href="/explore/taxonomy" className="text-primary hover:text-primary-focus">
 							Taxonomies
@@ -144,7 +143,7 @@ export default async function Project_id_Analysis_run_name_Taxonomy({
 			</header>
 
 			<span>
-				{project_id} {analysis_run_name} {taxonomy}
+				{refDb} {taxonomy}
 			</span>
 		</div>
 	);

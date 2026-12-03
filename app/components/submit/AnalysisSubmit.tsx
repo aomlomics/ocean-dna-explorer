@@ -15,6 +15,7 @@ import { doProgressActionMany } from "@/app/helpers/progress";
 import type { TagModel } from "@/app/generated/prisma/models/Tag";
 import AnalysisTag from "../tags/AnalysisTag";
 import { exploreUrl } from "@/app/helpers/utils";
+import type { TaxonomicBackboneModel } from "@/app/generated/prisma/models";
 
 type ResponseSet = {
 	analysis: NetworkProgressPacket;
@@ -22,7 +23,7 @@ type ResponseSet = {
 	occurrences: NetworkProgressPacket;
 };
 
-export default function AnalysisSubmit({ tags }: { tags: TagModel[] }) {
+export default function AnalysisSubmit({ tags, backbones }: { tags: TagModel[]; backbones: TaxonomicBackboneModel[] }) {
 	const router = useRouter();
 
 	const [loading, setLoading] = useState(false);
@@ -227,6 +228,7 @@ export default function AnalysisSubmit({ tags }: { tags: TagModel[] }) {
 			setErrorMessage("");
 
 			const target = event.target as HTMLFormElement;
+			const refDb = (target.elements.namedItem("refDb") as HTMLInputElement).value;
 			const files = {} as Record<string, { analysisFile: File; assignmentsFile: File; occurrencesFile: File }>;
 
 			for (const id of analysisIds) {
@@ -343,6 +345,7 @@ export default function AnalysisSubmit({ tags }: { tags: TagModel[] }) {
 						analysisUrl,
 						assignmentsUrl,
 						occurrencesUrl,
+						refDb,
 						trusted,
 						selectedTags.map((t) => t.tagName)
 					);
@@ -443,6 +446,22 @@ export default function AnalysisSubmit({ tags }: { tags: TagModel[] }) {
 
 				{/* Right column: files + progress + submit */}
 				<div className="col-span-7">
+					<SubmitFormSection title="Taxonomic Backbone">
+						<fieldset className="fieldset">
+							<select className="select select-primary" required defaultValue="" name="refDb">
+								<option disabled value="">
+									Select Taxonomic Backbone
+								</option>
+								{backbones.map((bb) => (
+									<option key={bb.refDb} value={bb.refDb}>
+										{bb.refDb}: {bb.rankOrder.join(";")}
+									</option>
+								))}
+							</select>
+							<span className="label">Required</span>
+						</fieldset>
+					</SubmitFormSection>
+
 					<SubmitFormSection
 						title="Upload files"
 						className="space-y-6 w-full text-base-content/80 text-base font-normal"

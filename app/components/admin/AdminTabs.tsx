@@ -40,6 +40,16 @@ export default function AdminTabs() {
 					>
 						Tags
 					</Link>
+
+					<Link
+						href="/admin/backbones"
+						className={`btn px-6 py-3 transition-colors rounded-none ${
+							pathname === "/admin/backbones" ? "rounded-t-lg btn-primary" : ""
+						}`}
+					>
+						Taxonomic Backbones
+					</Link>
+
 					<Link
 						href="/admin/carousel"
 						className={`btn px-6 py-3 transition-colors rounded-none ${
@@ -48,6 +58,7 @@ export default function AdminTabs() {
 					>
 						Home Carousel
 					</Link>
+
 					<Link
 						href="/admin/tools"
 						className={`btn px-6 py-3 transition-colors rounded-none ${
@@ -56,6 +67,7 @@ export default function AdminTabs() {
 					>
 						Database Tools
 					</Link>
+
 					<Link
 						href="/admin/console"
 						className={`btn px-6 py-3 transition-colors rounded-none ${

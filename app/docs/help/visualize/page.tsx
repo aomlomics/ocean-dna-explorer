@@ -115,7 +115,7 @@ export default function HelpVisualizePage() {
 								</li>
 								<li>
 									<strong>Composition Explorer.</strong> The community as a whole, not per sample:
-									<ol className="list-decimal ml-6 !my-0">
+									<ol className="list-decimal ml-6 my-0!">
 										<li>
 											<strong>Bar.</strong> Top taxa at a rank, as percent of the dataset
 										</li>

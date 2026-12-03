@@ -1,8 +1,14 @@
 "use server";
 
+import type { AssignmentModel, OccurrenceModel } from "@/app/generated/prisma/models";
 import type { AnalysisModel } from "@/app/generated/prisma/models/Analysis";
 import { prisma } from "@/app/helpers/prisma";
-import { disconnectFeatsFromSamples, handlePrismaError } from "@/app/helpers/queries";
+import {
+	disconnectFeatsFromSamples,
+	disconnectHierarchiesFromSamples,
+	disconnectTaxaFromSamples,
+	handlePrismaError
+} from "@/app/helpers/queries";
 import { AnalysisSchema } from "@/prisma/generated/zod";
 import type { NetworkPacket } from "@/types/globals";
 import { AppError, GLOBAL_SERVER_ERROR, RolePermissions } from "@/types/objects";
@@ -44,33 +50,35 @@ export default async function analysisDeleteAction(
 	const analysis_run_name = parsed.data.analysis_run_name;
 
 	try {
-		const analysis = await prisma.analysis.findUnique({
-			where: {
-				project_id_analysis_run_name: {
-					project_id,
-					analysis_run_name
-				}
-			},
-			select: {
-				editHistory: true,
-				analysisMetadataFileUrl_ODE: true,
-				asvFileUrl_ODE: true,
-				occurrenceFileUrl_ODE: true,
-				Project: {
-					select: {
-						userIds: true
+		const analysis = await prisma.$transaction(async (tx) => {
+			const analysis = await prisma.analysis.findUnique({
+				where: {
+					project_id_analysis_run_name: {
+						project_id,
+						analysis_run_name
+					}
+				},
+				select: {
+					refDb: true,
+					editHistory: true,
+					analysisMetadataFileUrl_ODE: true,
+					asvFileUrl_ODE: true,
+					occurrenceFileUrl_ODE: true,
+					Project: {
+						select: {
+							userIds: true
+						}
 					}
 				}
+			});
+
+			if (!analysis) {
+				throw new AppError(
+					`No Analysis with project_id of "${project_id}" and analysis_run_name of "${analysis_run_name}" found.`
+				);
+			} else if (!analysis.Project.userIds.includes(userId) || !RolePermissions[role].includes("manageUsers")) {
+				throw new AppError("Unauthorized action.");
 			}
-		});
-
-		if (!analysis) {
-			return { statusMessage: "error", error: `No Analysis with analysis_run_name of "${analysis_run_name}" found.` };
-		} else if (!analysis.Project.userIds.includes(userId) || !RolePermissions[role].includes("manageUsers")) {
-			return { statusMessage: "error", error: "Unauthorized action." };
-		}
-
-		await prisma.$transaction(async (tx) => {
 			const occurrences = await tx.occurrence.findMany({
 				where: {
 					project_id,
@@ -87,8 +95,14 @@ export default async function analysisDeleteAction(
 				}
 			});
 
-			//remove Sample -> Feature relationships that don't exist in any analyses
-			await disconnectFeatsFromSamples(tx, project_id, analysis_run_name, occurrences);
+			//map removed lib_id -> taxonomy relationships
+			const removedTaxaByLibId = occurrences.reduce(
+				(acc, occ) => {
+					(acc[occ.lib_id] ??= new Set()).add(occ.Assignment.taxonomy);
+					return acc;
+				},
+				{} as Record<OccurrenceModel["lib_id"], Set<AssignmentModel["taxonomy"]>>
+			);
 
 			await tx.analysis.delete({
 				where: {
@@ -98,6 +112,13 @@ export default async function analysisDeleteAction(
 					}
 				}
 			});
+
+			//remove Sample relationships that don't exist in any analyses
+			await disconnectFeatsFromSamples(tx, project_id, occurrences);
+			await disconnectTaxaFromSamples(tx, project_id, removedTaxaByLibId);
+			await disconnectHierarchiesFromSamples(tx, project_id, analysis.refDb, removedTaxaByLibId);
+
+			return analysis;
 		});
 
 		await del([

@@ -1,22 +1,21 @@
 import { prisma, trustedPrisma } from "@/app/helpers/prisma";
 import Map from "@/app/components/map/Map";
 import Link from "next/link";
-import { RanksBySpecificity } from "@/types/objects";
-import TableMetadata, { type ModelName } from "@/types/tableMetadata";
+import { RanksBySpecificity, TaxonomicRanks } from "@/types/objects";
+import TableMetadata from "@/types/tableMetadata";
 import { AnalysisIcon, FeatureIcon, ProjectIcon, SampleIcon, TaxonomyIcon } from "@/app/components/icons";
 import GbifIucnStatus from "@/app/components/images/GbifIucnStatus";
 import { matchGbifForPhylopic } from "@/app/components/images/matchGbifForPhylopic";
 import TaxonomyVisualToggle from "@/app/components/images/TaxonomyVisualToggle";
 import CopyButton from "@/app/components/CopyButton";
 import TableInfo from "@/app/components/TableInfo";
-import { decodeRouteParams, groupHierarchiesByRanks } from "@/app/helpers/utils";
+import { decodeRouteParams, sortHierarchiesByRanks } from "@/app/helpers/utils";
 import { resolveGbifCommonName } from "@/app/helpers/resolveGbifCommonName";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import type { TaxonomicRank } from "@/types/globals";
 import { prismaImages } from "@/app/helpers/prismaImages";
 import type { ImageWithRelations } from "@/prismaImages/generated/zod";
-import type { TaxonomySpotlightModel, TaxonomyModel, TaxonomicHierarchyModel } from "@/app/generated/prisma/models";
+import type { TaxonomySpotlightModel, TaxonomyModel } from "@/app/generated/prisma/models";
 import { cookies } from "next/headers";
 import DisableTrustedMode from "@/app/components/explore/DisableTrustedMode";
 
@@ -28,19 +27,12 @@ export async function generateMetadata({ params }: { params: Promise<{ taxonomy:
 			taxonomy
 		},
 		select: {
-			TaxonomicHierarchies: {
-				orderBy: {
-					Assignments: {
-						_count: "desc"
-					}
-				},
-				take: 1
-			}
+			TaxonomicHierarchies: true
 		}
 	});
 
 	if (dbTaxonomy) {
-		const hierarchy = dbTaxonomy.TaxonomicHierarchies[0]!;
+		const hierarchy = sortHierarchiesByRanks(dbTaxonomy.TaxonomicHierarchies)[0]!.hierarchy;
 		const mostSpecificRank = RanksBySpecificity.find((rank) => hierarchy[rank]) || "taxonomy";
 		const gbifResult = await resolveTaxonomyPageGbif(hierarchy);
 
@@ -179,7 +171,7 @@ export default async function TaxonomyPage({ params }: { params: Promise<{ taxon
 	const pageGbif = await resolveTaxonomyPageGbif(dbTaxonomy);
 	const phyloPic = pageGbif?.phyloPic ?? null;
 
-	const groupedHierarchies = groupHierarchiesByRanks(dbTaxonomy.TaxonomicHierarchies);
+	const groupedHierarchies = sortHierarchiesByRanks(dbTaxonomy.TaxonomicHierarchies);
 	const mostCommonHierarchy = groupedHierarchies[0]?.hierarchy;
 	const mostSpecificRank = RanksBySpecificity.find((rank) => mostCommonHierarchy?.[rank]) || "taxonomy";
 

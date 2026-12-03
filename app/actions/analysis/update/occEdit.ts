@@ -8,7 +8,10 @@ import { createProgressStream } from "@/app/helpers/progress";
 import {
 	connectFeatsToSamples,
 	connectHierarchiesToSamples,
+	connectTaxaToSamples,
 	disconnectFeatsFromSamples,
+	disconnectHierarchiesFromSamples,
+	disconnectTaxaFromSamples,
 	handlePrismaError,
 	PRISMA_PARAM_LIMIT,
 	updateManyRaw
@@ -43,8 +46,6 @@ async function doEdit(
 				}
 			},
 			select: {
-				project_id: true,
-				occurrenceFileChecksum_ODE: true,
 				Project: {
 					select: {
 						userIds: true
@@ -52,14 +53,22 @@ async function doEdit(
 				},
 				Assignments: {
 					select: {
-						featureid: true
+						featureid: true,
+						taxonomy: true
 					}
-				}
+				},
+				refDb: true,
+				assay_name: true,
+				editHistory: true,
+				occurrenceFileUrl_ODE: true,
+				occurrenceFileChecksum_ODE: true
 			}
 		});
 
 		if (!dbAnalysis) {
-			await stream.error(`No Analysis with analysis_run_name of "${analysis_run_name}" found.`);
+			await stream.error(
+				`No Analysis with project_id of "${project_id}" and analysis_run_name of "${analysis_run_name}" found.`
+			);
 			return;
 		} else if (!dbAnalysis.Project.userIds.includes(userId)) {
 			await stream.error("Unauthorized action.");
@@ -70,7 +79,7 @@ async function doEdit(
 		try {
 			parseResult = await parseOccurrencesFile({
 				channel: { stream, url },
-				project_id: dbAnalysis.project_id,
+				project_id,
 				analysis_run_name,
 				features: dbAnalysis.Assignments,
 				oldChecksum: dbAnalysis.occurrenceFileChecksum_ODE || undefined
@@ -82,49 +91,13 @@ async function doEdit(
 			return;
 		}
 
-		const { occurrences, occurrencesMd5, libIds, featureids } = parseResult;
+		const { occurrences, occurrencesMd5, libIds } = parseResult;
 
 		await stream.message("Occurrences successfully parsed into database format. Parsing data into database.", 75);
 
-		//edit
-		const success = await prisma.$transaction(
+		await prisma.$transaction(
 			async (tx) => {
-				//check if allowed
-				const dbAnalysis = await tx.analysis.findUnique({
-					where: {
-						project_id_analysis_run_name: {
-							project_id,
-							analysis_run_name
-						}
-					},
-					select: {
-						Project: {
-							select: {
-								userIds: true
-							}
-						},
-						Assignments: {
-							select: {
-								featureid: true,
-								taxonomy: true
-							}
-						},
-						assay_name: true,
-						editHistory: true,
-						occurrenceFileUrl_ODE: true,
-						occurrenceFileChecksum_ODE: true
-					}
-				});
-
-				if (!dbAnalysis) {
-					await stream.error(`No Analysis with analysis_run_name of "${analysis_run_name}" found.`);
-					return;
-				} else if (!dbAnalysis.Project.userIds.includes(userId)) {
-					await stream.error("Unauthorized action.");
-					return;
-				}
-
-				//check that lib_ids in occurrences are part of the project for this analysis AND they have the assay for this analysis
+				//check that submitted libraries belong to this project and assay
 				const dbLibraries = await tx.library.findMany({
 					where: {
 						project_id,
@@ -138,39 +111,85 @@ async function doEdit(
 					}
 				});
 
-				//check if any provided libraries are missing from database query
+				//check whether any submitted libraries are missing
 				if (libIds.length !== dbLibraries.length) {
-					const invalidLibIds = [] as string[];
-					for (const lib_id of libIds) {
-						if (!dbLibraries.some((lib) => lib.lib_id === lib_id)) {
-							invalidLibIds.push(lib_id);
-						}
-					}
+					const dbLibIdSet = new Set(dbLibraries.map((lib) => lib.lib_id));
+					const invalidLibIds = libIds.filter((lib_id) => !dbLibIdSet.has(lib_id));
 
 					if (invalidLibIds.length) {
 						if (invalidLibIds.length === 1) {
-							await stream.error(
+							throw new AppError(
 								`A library in occurrence file is invalid. The invalid lib_id is "${invalidLibIds[0]}".`
 							);
 						} else {
-							await stream.error(
+							throw new AppError(
 								`Some libraries in occurrence file are invalid. The invalid lib_ids are ${invalidLibIds
 									.map((lib_id, i) => (i === invalidLibIds.length - 1 ? `and "${lib_id}"` : `"${lib_id}"`))
 									.join(", ")}.`
 							);
 						}
-						return;
 					}
 				}
 
 				await stream.message("All checks passed.", 80);
+
+				//fetch existing occurrences before modifying them
+				const oldOccurrences = await tx.occurrence.findMany({
+					where: {
+						project_id,
+						analysis_run_name
+					},
+					select: {
+						id: true,
+						lib_id: true,
+						featureid: true,
+						Assignment: {
+							select: {
+								taxonomy: true
+							}
+						}
+					}
+				});
+
+				//identify occurrences that are no longer present
+				const getOccKey = (lib_id: OccurrenceModel["lib_id"], featureid: OccurrenceModel["featureid"]) =>
+					`${lib_id}\0${featureid}`;
+
+				const incomingOccKeys = new Set(occurrences.map((occ) => getOccKey(occ.lib_id, occ.featureid)));
+
+				const removedOccurrences = oldOccurrences.filter(
+					(occ) => !incomingOccKeys.has(getOccKey(occ.lib_id, occ.featureid))
+				);
+
+				//map removed lib_id -> taxonomy relationships
+				const removedTaxaByLibId = removedOccurrences.reduce(
+					(acc, occ) => {
+						(acc[occ.lib_id] ??= new Set()).add(occ.Assignment.taxonomy);
+						return acc;
+					},
+					{} as Record<OccurrenceModel["lib_id"], Set<AssignmentModel["taxonomy"]>>
+				);
 
 				//map featureid -> taxonomy
 				const taxaByFeat = Object.fromEntries(
 					dbAnalysis.Assignments.map((assign) => [assign.featureid, assign.taxonomy])
 				) as Record<AssignmentModel["featureid"], AssignmentModel["taxonomy"]>;
 
-				//create new
+				//map new lib_id -> taxonomy relationships
+				const taxaByLibId = occurrences.reduce(
+					(acc, occ) => {
+						const taxonomy = taxaByFeat[occ.featureid];
+
+						if (taxonomy) {
+							(acc[occ.lib_id] ??= new Set()).add(taxonomy);
+						}
+
+						return acc;
+					},
+					{} as Record<OccurrenceModel["lib_id"], Set<AssignmentModel["taxonomy"]>>
+				);
+
+				//insert new occurrences
 				const newOccurrences = await tx.occurrence.createManyAndReturn({
 					data: occurrences,
 					skipDuplicates: true
@@ -178,93 +197,43 @@ async function doEdit(
 
 				await stream.message("New entries successfully added to database.", 85);
 
-				//update old
+				//update existing occurrences
 				const insertedOccKeys = new Set(newOccurrences.map((occ) => getOccKey(occ.lib_id, occ.featureid)));
-				const getOccKey = (lib_id: OccurrenceModel["lib_id"], featureid: OccurrenceModel["featureid"]) =>
-					//using null character as separator for efficient set lookup
-					`${lib_id}\0${featureid}`;
+
 				await updateManyRaw(
 					tx,
 					"occurrence",
 					occurrences.filter((occ) => !insertedOccKeys.has(getOccKey(occ.lib_id, occ.featureid)))
 				);
 
-				//map new lib_id -> taxonomy relationships
-				const taxonomies = new Set() as Set<AssignmentModel["taxonomy"]>;
-				const taxaByLibId = occurrences.reduce(
-					(acc, occ) => {
-						const taxonomy = taxaByFeat[occ.featureid];
-
-						if (taxonomy) {
-							taxonomies.add(taxonomy);
-							(acc[occ.lib_id] ??= new Set()).add(taxonomy);
-						}
-
-						return acc;
-					},
-					{} as Record<OccurrenceModel["lib_id"], Set<string>>
-				);
-
-				//connect new Sample -> Feature relationships
+				//connect new Sample relationships
 				await connectFeatsToSamples(tx, project_id, occurrences);
-
-				//connect new Sample -> TaxonomicHierarchy relationships
-				await connectHierarchiesToSamples(tx, project_id, analysis_run_name, taxaByLibId);
+				await connectTaxaToSamples(tx, project_id, taxaByLibId);
+				await connectHierarchiesToSamples(tx, project_id, dbAnalysis.refDb, taxaByLibId);
 
 				await stream.message("Existing entries successfully updated in database.", 90);
 
-				//delete unused
-				const currHierarchies = await tx.taxonomicHierarchy.findMany({
-					where: {
-						project_id,
-						analysis_run_name
-					},
-					select: {
-						id: true,
-						taxonomy: true,
-						Assignments: {
-							select: {
-								Occurrences: {
-									select: {
-										lib_id: true,
-										featureid: true
-									}
-								}
+				//delete obsolete occurrences
+				if (removedOccurrences.length) {
+					await tx.occurrence.deleteMany({
+						where: {
+							project_id,
+							analysis_run_name,
+							id: {
+								in: removedOccurrences.map((occ) => occ.id)
 							}
 						}
-					}
-				});
-
-				const hierarchyIdsToDelete = currHierarchies.reduce((acc, hier) => {
-					if (!taxonomies.has(hier.taxonomy)) {
-						acc.push(hier.id);
-					}
-					return acc;
-				}, [] as number[]);
-
-				await tx.taxonomicHierarchy.deleteMany({
-					where: {
-						project_id,
-						analysis_run_name,
-						id: {
-							in: hierarchyIdsToDelete
-						}
-					}
-				});
-
-				const libIdSet = new Set(libIds);
-				const occsToDelete = [] as (typeof currHierarchies)[number]["Assignments"][number]["Occurrences"];
-				for (const occ of currHierarchies.flatMap((hier) => hier.Assignments.flatMap((assign) => assign.Occurrences))) {
-					if (!libIdSet.has(occ.lib_id) || !featureids.has(occ.featureid)) {
-						occsToDelete.push(occ);
-					}
+					});
 				}
 
-				//remove Sample -> Feature relationships that don't exist in any analyses
-				await disconnectFeatsFromSamples(tx, project_id, analysis_run_name, occsToDelete);
+				//disconnect Sample relationships no longer supported by remaining occurrences
+				await disconnectFeatsFromSamples(tx, project_id, removedOccurrences);
+				await disconnectTaxaFromSamples(tx, project_id, removedTaxaByLibId);
+				await disconnectHierarchiesFromSamples(tx, project_id, dbAnalysis.refDb, removedTaxaByLibId);
 
 				await stream.message("Removed entries successfully deleted in database.", 95);
 
+				//update edit history
 				const editHistory = addToHistory("analysis", editId, dbAnalysis.editHistory, [
 					{
 						field: "occurrenceFileUrl_ODE",
@@ -296,14 +265,17 @@ async function doEdit(
 					}
 				});
 
-				//connect libraries in chunks
+				//reconnect libraries in chunks
 				const connectLibs = libIds.map((lib_id) => ({
 					project_id_lib_id: {
 						project_id,
 						lib_id
 					}
 				}));
-				for (let i = 0; i < connectLibs.length; i += PRISMA_PARAM_LIMIT / 2) {
+
+				const CHUNK_SIZE = Math.floor(PRISMA_PARAM_LIMIT / 2);
+
+				for (let i = 0; i < connectLibs.length; i += CHUNK_SIZE) {
 					await tx.analysis.update({
 						where: {
 							project_id_analysis_run_name: {
@@ -313,32 +285,31 @@ async function doEdit(
 						},
 						data: {
 							Libraries: {
-								connect: connectLibs.slice(i, i + PRISMA_PARAM_LIMIT / 2)
+								connect: connectLibs.slice(i, i + CHUNK_SIZE)
 							}
 						}
 					});
 				}
 
-				await stream.success("Success");
 				return true;
 			},
 			{ timeout: 5 * 60 * 1000 }
 		);
 
-		if (success) {
-			//update diversities
-			fetch(
-				`${process.env.NEXT_PUBLIC_SERVER_URL}/analysis/${project_id}/${analysis_run_name}/afterSubmission?delete=true&skipBlast=true`,
-				{
-					method: "POST",
-					headers: {
-						Authorization: "Bearer " + (await getToken({ expiresInSeconds: 60 })) //manually set expire time to get fresh token
-					}
-				}
-			);
+		await stream.success("Success");
 
-			return true;
-		}
+		//update diversities
+		fetch(
+			`${process.env.NEXT_PUBLIC_SERVER_URL}/analysis/${project_id}/${analysis_run_name}/afterSubmission?delete=true&skipBlast=true`,
+			{
+				method: "POST",
+				headers: {
+					Authorization: "Bearer " + (await getToken({ expiresInSeconds: 60 })) //manually set expire time to get fresh token
+				}
+			}
+		);
+
+		return true;
 	} catch (err: any) {
 		console.error(err);
 

@@ -4,6 +4,7 @@ import type {
 	AssignmentModel,
 	FeatureModel,
 	OccurrenceModel,
+	TaxonomicBackboneModel,
 	TaxonomicHierarchyModel,
 	TaxonomyModel
 } from "@/app/generated/prisma/models";
@@ -15,25 +16,28 @@ import {
 	AssignmentOptionalDefaultsSchema,
 	FeatureOptionalDefaultsSchema,
 	OccurrenceOptionalDefaultsSchema,
-	TaxonomicHierarchyOptionalDefaultsSchema,
-	TaxonomicHierarchyScalarFieldEnumSchema
+	TaxonomicHierarchyScalarFieldEnumSchema,
+	TaxonomyOptionalDefaultsSchema
 } from "@/prisma/generated/zod";
 import { parseSchemaToObject } from "../schema";
 import type { Channel } from "../progress";
 import { get } from "@vercel/blob";
 import { getSchemaParseError, schemaParseErrorFunction } from "../queries";
-import { AppError, GLOBAL_SERVER_ERROR, TaxonomicRanks } from "@/types/objects";
+import { AppError, GLOBAL_SERVER_ERROR } from "@/types/objects";
+import type { TaxonomicRank } from "@/types/globals";
 
 export async function parseAnalysisFile({
 	channel,
 	assignmentsUrl,
 	occurrencesUrl,
+	refDb,
 	trusted,
 	oldChecksum
 }: {
 	channel: Channel;
 	assignmentsUrl: string;
 	occurrencesUrl: string;
+	refDb: TaxonomicBackboneModel["refDb"];
 	trusted?: AnalysisModel["trusted"];
 	oldChecksum?: string;
 }) {
@@ -91,6 +95,7 @@ export async function parseAnalysisFile({
 		const parsedAnalysis = AnalysisOptionalDefaultsSchema.safeParse(
 			{
 				...analysisCol,
+				refDb,
 				trusted: trusted === undefined ? false : trusted,
 				editHistory: "JsonNull",
 				analysisMetadataFileUrl_ODE: channel.url,
@@ -143,11 +148,13 @@ export async function parseAssignmentsFile({
 	channel,
 	project_id,
 	analysis_run_name,
+	backbone,
 	oldChecksum
 }: {
 	channel: Channel;
 	project_id: AssignmentModel["project_id"];
 	analysis_run_name: AssignmentModel["analysis_run_name"];
+	backbone: { refDb: TaxonomicBackboneModel["refDb"]; rankOrder: TaxonomicBackboneModel["rankOrder"] };
 	oldChecksum?: string;
 }) {
 	try {
@@ -189,7 +196,7 @@ export async function parseAssignmentsFile({
 
 				const featureRow = {} as FeatureModel;
 				const assignmentRow = {} as AssignmentModel;
-				const hierarchyRow = {} as TaxonomicHierarchyModel;
+				const taxonomyRow = {} as TaxonomyModel;
 
 				//iterate over each column
 				for (const [field, v] of Object.entries(record)) {
@@ -201,34 +208,8 @@ export async function parseAssignmentsFile({
 					parseSchemaToObject(field, value, assignmentRow, "assignment");
 
 					//taxonomy table
-					parseSchemaToObject(field, value, hierarchyRow, "taxonomicHierarchy");
+					parseSchemaToObject(field, value, taxonomyRow, "taxonomy");
 				}
-
-				//parse assignment
-				const parsedAssignment = AssignmentOptionalDefaultsSchema.safeParse(
-					{
-						...assignmentRow,
-						project_id,
-						analysis_run_name
-					},
-					{
-						error: schemaParseErrorFunction
-					}
-				);
-
-				if (!parsedAssignment.success) {
-					await channel.stream.error(
-						getSchemaParseError(parsedAssignment.error, "Assignment", [
-							assignmentRow.analysis_run_name,
-							assignmentRow.featureid
-						])
-					);
-					return;
-				}
-
-				delete parsedAssignment.data.id;
-
-				assignments.push(parsedAssignment.data);
 
 				//parse feature
 				const parsedFeature = FeatureOptionalDefaultsSchema.safeParse(
@@ -251,46 +232,98 @@ export async function parseAssignmentsFile({
 				features.push(parsedFeature.data);
 
 				//parse taxonomy
-				const parsedHierarchy = TaxonomicHierarchyOptionalDefaultsSchema.safeParse(
+				const parsedTaxonomy = TaxonomyOptionalDefaultsSchema.safeParse(taxonomyRow, {
+					error: schemaParseErrorFunction
+				});
+
+				if (!parsedTaxonomy.success) {
+					await channel.stream.error(getSchemaParseError(parsedTaxonomy.error, "Taxonomy", [taxonomyRow.taxonomy]));
+					return;
+				}
+
+				//unset all optional fields that were not provided
+				for (const field of TaxonomicHierarchyScalarFieldEnumSchema.options) {
+					if (!(field in parsedTaxonomy.data)) {
+						//@ts-expect-error overriding never with null
+						parsedTaxonomy.data[field] = null;
+					}
+				}
+				delete parsedTaxonomy.data.id;
+
+				//parse taxonomy string to hierarchy
+				const rawSplit = parsedTaxonomy.data.taxonomy.split(";");
+				const split = rawSplit.map((v) =>
+					v
+						//remove [letter]__, " sp.", and " spp."
+						.replace(/[a-zA-Z]__| sp\.| spp\./g, "")
+						//replace underscores, dashes, and forward slashes with spaces
+						.replace(/_|-|\//g, " ")
+						.trim()
+				);
+
+				if (split.length > backbone.rankOrder.length) {
+					await channel.stream.error(
+						`Provided taxonomy for Feature with featureid of "${parsedFeature.data.featureid}" has taxonomy with too many rank values for provided Taxonomic Backbone of "${backbone.refDb}".`
+					);
+					return;
+				}
+
+				const taxonomy = split.join(";");
+
+				const rawHierarchy = {} as Record<TaxonomicRank, string | undefined>;
+				const hierarchy = {
+					refDb: backbone.refDb,
+					taxonomy
+				} as Prisma.TaxonomicHierarchyCreateManyInput;
+				for (let j = 0; j < backbone.rankOrder.length; j++) {
+					const rank = backbone.rankOrder[j] as TaxonomicRank;
+					rawHierarchy[rank] = rawSplit[j];
+					hierarchy[rank] = split[j];
+				}
+
+				//check hierarchy against existing rank values
+				if (!hierarchyByTaxonomy[taxonomy]) {
+					hierarchyByTaxonomy[taxonomy] = hierarchy;
+				} else {
+					for (const r of backbone.rankOrder) {
+						const rank = r as TaxonomicRank;
+						if (hierarchyByTaxonomy[taxonomy]![rank] !== hierarchy[rank]) {
+							//use raw input data for error messages
+							await channel.stream.error(
+								`The rank value ${rank}:${rawHierarchy[rank]} on line ${i} does not match a ${parsedTaxonomy.data.taxonomy} from a previous Assignment.`
+							);
+							return;
+						}
+					}
+				}
+
+				//parse assignment
+				const parsedAssignment = AssignmentOptionalDefaultsSchema.safeParse(
 					{
-						...hierarchyRow,
+						...assignmentRow,
 						project_id,
-						analysis_run_name
+						analysis_run_name,
+						refDb: backbone.refDb,
+						taxonomy
 					},
 					{
 						error: schemaParseErrorFunction
 					}
 				);
 
-				if (!parsedHierarchy.success) {
+				if (!parsedAssignment.success) {
 					await channel.stream.error(
-						getSchemaParseError(parsedHierarchy.error, "TaxonomicHierarchy", [hierarchyRow.taxonomy])
+						getSchemaParseError(parsedAssignment.error, "Assignment", [
+							assignmentRow.analysis_run_name,
+							assignmentRow.featureid
+						])
 					);
 					return;
 				}
 
-				//unset all optional fields that were not provided
-				for (const field of TaxonomicHierarchyScalarFieldEnumSchema.options) {
-					if (!(field in parsedHierarchy.data)) {
-						//@ts-expect-error overriding never with null
-						parsedHierarchy.data[field] = null;
-					}
-				}
-				delete parsedHierarchy.data.id;
+				delete parsedAssignment.data.id;
 
-				//check hierarchy against existing rank values
-				if (!hierarchyByTaxonomy[parsedHierarchy.data.taxonomy]) {
-					hierarchyByTaxonomy[parsedHierarchy.data.taxonomy] = parsedHierarchy.data;
-				} else {
-					for (const rank of TaxonomicRanks) {
-						if (hierarchyByTaxonomy[parsedHierarchy.data.taxonomy]![rank] !== parsedHierarchy.data[rank]) {
-							await channel.stream.error(
-								`The rank value ${rank}:${parsedHierarchy.data[rank]} on line ${i} does not match a ${parsedHierarchy.data.taxonomy} from a previous Assignment.`
-							);
-							return;
-						}
-					}
-				}
+				assignments.push(parsedAssignment.data);
 
 				//add to progress bar every 10 percent
 				if (i % (parser.info.records / 10) === 0) {
@@ -478,12 +511,14 @@ export async function parseAnalysisFiles({
 	analysisChannel,
 	assignmentsChannel,
 	occurrencesChannel,
+	backbone,
 	trusted,
 	oldChecksums
 }: {
 	analysisChannel: Channel;
 	assignmentsChannel: Channel;
 	occurrencesChannel: Channel;
+	backbone: { refDb: TaxonomicBackboneModel["refDb"]; rankOrder: TaxonomicBackboneModel["rankOrder"] };
 	trusted: AnalysisModel["trusted"];
 	oldChecksums?: { analysisMd5?: string; assignmentsMd5?: string; occurrencesMd5?: string };
 }) {
@@ -491,6 +526,7 @@ export async function parseAnalysisFiles({
 		channel: analysisChannel,
 		assignmentsUrl: assignmentsChannel.url,
 		occurrencesUrl: occurrencesChannel.url,
+		refDb: backbone.refDb,
 		trusted,
 		oldChecksum: oldChecksums?.analysisMd5
 	});
@@ -503,6 +539,7 @@ export async function parseAnalysisFiles({
 		channel: assignmentsChannel,
 		project_id: analysis.project_id,
 		analysis_run_name: analysis.analysis_run_name,
+		backbone,
 		oldChecksum: oldChecksums?.assignmentsMd5
 	});
 	if (!assignmentsParseResult) {

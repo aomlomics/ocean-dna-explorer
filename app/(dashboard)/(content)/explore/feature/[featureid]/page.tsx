@@ -1,5 +1,5 @@
 import TableMetadata from "@/types/tableMetadata";
-import { exploreUrl, groupHierarchiesByRanks } from "@/app/helpers/utils";
+import { exploreUrl, sortHierarchiesByRanks } from "@/app/helpers/utils";
 import { prisma, trustedPrisma } from "@/app/helpers/prisma";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -183,7 +183,7 @@ export default async function Featureid({
 	]);
 	const feature = dbFeature!;
 
-	const hierCounts = groupHierarchiesByRanks(feature.Assignments.map((a) => a.TaxonomicHierarchy));
+	const hierCounts = sortHierarchiesByRanks(feature.Assignments.map((a) => a.TaxonomicHierarchy));
 
 	//assays
 	const uniqueAssays = assignmentAssays.reduce(

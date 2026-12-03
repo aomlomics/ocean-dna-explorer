@@ -11,6 +11,8 @@ model Analysis {
     Project              Project              @relation(fields: [project_id], references: [project_id], onDelete: Cascade)
     assay_name           String
     Assay                Assay                @relation(fields: [assay_name], references: [assay_name], onDelete: Restrict)
+    refDb                String
+    TaxonomicBackbone    TaxonomicBackbone    @relation(fields: [refDb], references: [refDb], onDelete: Restrict)
     Libraries            Library[]
     Occurrences          Occurrence[]
     Assignments          Assignment[]
@@ -118,7 +120,7 @@ model Occurrence {
     lib_id            String
     Library           Library    @relation(fields: [project_id, lib_id], references: [project_id, lib_id], onDelete: Cascade)
     featureid         String
-    Feature           Feature    @relation(fields: [featureid], references: [featureid], onDelete: Cascade)
+    Feature           Feature    @relation(fields: [featureid], references: [featureid], onDelete: Restrict)
     Assignment        Assignment @relation(fields: [project_id, analysis_run_name, featureid], references: [project_id, analysis_run_name, featureid], onDelete: Cascade)
 
     // Data
@@ -126,9 +128,9 @@ model Occurrence {
     organismQuantity Int
 
     @@unique([project_id, analysis_run_name, lib_id, featureid])
-    @@index([project_id, lib_id])
     @@index([project_id, analysis_run_name])
-    @@index([analysis_run_name, featureid])
+    @@index([project_id, lib_id])
+    @@index([project_id, analysis_run_name, featureid])
 }
 
 model Assignment {
@@ -140,21 +142,25 @@ model Assignment {
     analysis_run_name  String
     Analysis           Analysis           @relation(fields: [project_id, analysis_run_name], references: [project_id, analysis_run_name], onDelete: Cascade)
     featureid          String
-    Feature            Feature            @relation(fields: [featureid], references: [featureid], onDelete: Cascade)
-    taxonomy           String
-    Taxonomy           Taxonomy           @relation(fields: [taxonomy], references: [taxonomy], onDelete: Cascade)
-    TaxonomicHierarchy TaxonomicHierarchy @relation(fields: [project_id, analysis_run_name, taxonomy], references: [project_id, analysis_run_name, taxonomy], onDelete: Cascade)
+    Feature            Feature            @relation(fields: [featureid], references: [featureid], onDelete: Restrict)
+    refDb              String
+    TaxonomicBackbone  TaxonomicBackbone  @relation(fields: [refDb], references: [refDb], onDelete: Restrict)
+    taxonomy           String             @db.Citext
+    Taxonomy           Taxonomy           @relation(fields: [taxonomy], references: [taxonomy], onDelete: Restrict)
+    TaxonomicHierarchy TaxonomicHierarchy @relation(fields: [refDb, taxonomy], references: [refDb, taxonomy], onDelete: Restrict)
     Occurrences        Occurrence[]
 
     // Data
     ///@zod.number.lte(1, { message: "Confidence must be less than or equal to one." })
-    Confidence Float?
-    percent_id Float?
-    consensus  Float?
+    Confidence             Float?
+    percent_id             Float?
+    consensus              Float?
+    verbatimIdentification String
+    higherClassification   String?
 
     @@unique([project_id, analysis_run_name, featureid])
-    @@index([project_id, analysis_run_name, taxonomy])
     @@index([project_id, analysis_run_name])
+    @@index([taxonomy, refDb])
 }
 
 model Feature {
@@ -174,9 +180,10 @@ model Feature {
 
 model Taxonomy {
     id       Int    @id @default(autoincrement())
-    taxonomy String @unique
+    taxonomy String @unique @db.Citext
 
     // Relations
+    Samples              Sample[]
     Assignments          Assignment[]
     TaxonomicHierarchies TaxonomicHierarchy[]
     TaxonomySpotlights   TaxonomySpotlight[]
@@ -186,164 +193,53 @@ model TaxonomicHierarchy {
     id Int @id @default(autoincrement())
 
     // Relations
-    project_id        String
-    Project           Project      @relation(fields: [project_id], references: [project_id], onDelete: Cascade)
-    analysis_run_name String
-    Analysis          Analysis     @relation(fields: [project_id, analysis_run_name], references: [project_id, analysis_run_name], onDelete: Cascade)
-    taxonomy          String
-    Taxonomy          Taxonomy     @relation(fields: [taxonomy], references: [taxonomy], onDelete: Cascade)
+    refDb             String
+    TaxonomicBackbone TaxonomicBackbone @relation(fields: [refDb], references: [refDb], onDelete: Restrict)
+    taxonomy          String            @db.Citext
+    Taxonomy          Taxonomy          @relation(fields: [taxonomy], references: [taxonomy], onDelete: Cascade)
+    Analyses          Analysis[]
     Samples           Sample[]
     Assignments       Assignment[]
 
-    //Data
-    verbatimIdentification String
-    higherClassification   String?
-    realm                  String?
-    subrealm               String?
-    domain                 String?
-    superkingdom           String?
-    supergroup             String?
-    kingdom                String?
-    infrakingdom           String?
-    subkingdom             String?
-    phylum                 String?
-    division               String?
-    subphylum              String?
-    subdivision            String?
-    class                  String?
-    subclass               String?
-    section                String?
-    subsection             String?
-    order                  String?
-    suborder               String?
-    family                 String?
-    subfamily              String?
-    genus                  String?
-    subgenus               String?
-    species                String?
-    subspecies             String?
-    varietas               String?
-    forma                  String?
-    biovar                 String?
-    serovar                String?
-    pathovar               String?
-    strain                 String?
-    clade                  String?
-    lineage                String?
-    group                  String?
-    type                   String?
+    // Data
+    realm        String?
+    subrealm     String?
+    domain       String?
+    superkingdom String?
+    supergroup   String?
+    kingdom      String?
+    infrakingdom String?
+    subkingdom   String?
+    phylum       String?
+    division     String?
+    subphylum    String?
+    subdivision  String?
+    class        String?
+    subclass     String?
+    section      String?
+    subsection   String?
+    order        String?
+    suborder     String?
+    family       String?
+    subfamily    String?
+    genus        String?
+    subgenus     String?
+    species      String?
+    subspecies   String?
+    varietas     String?
+    forma        String?
+    biovar       String?
+    serovar      String?
+    pathovar     String?
+    strain       String?
+    clade        String?
+    lineage      String?
+    group        String?
+    type         String?
 
-    @@unique([project_id, analysis_run_name, taxonomy])
-    @@index([project_id, analysis_run_name])
+    @@unique([refDb, taxonomy])
     @@index([kingdom])
     @@index([family])
     @@index([genus])
     @@index([species])
-}
-
-model TaxonomySpotlight {
-    id Int @id @default(autoincrement())
-
-    // Relations
-    project_id String
-    Project    Project  @relation(fields: [project_id], references: [project_id], onDelete: Cascade)
-    taxonomy   String
-    Taxonomy   Taxonomy @relation(fields: [taxonomy], references: [taxonomy], onDelete: Cascade)
-
-    commonName       String?
-    imageFileUrl_ODE String
-    description      String
-
-    @@unique([project_id, taxonomy])
-}
-
-model Tag {
-    id      Int    @id @default(autoincrement())
-    tagName String @unique
-
-    // Relations
-    Analyses Analysis[]
-
-    description String
-    color       String
-}
-
-model AlphaDiversity {
-    id             Int      @id @default(autoincrement())
-    dateCalculated DateTime @default(now())
-    finished       Boolean  @default(false)
-
-    // Relations
-    project_id            String
-    Project               Project               @relation(fields: [project_id], references: [project_id], onDelete: Cascade)
-    analysis_run_name     String
-    Analysis              Analysis              @relation(fields: [project_id, analysis_run_name], references: [project_id, analysis_run_name], onDelete: Cascade)
-    AlphaDiversityIndexes AlphaDiversityIndex[]
-
-    indexType String
-    depth     Int?
-
-    @@index([project_id, analysis_run_name])
-}
-
-model AlphaDiversityIndex {
-    id Int @id @default(autoincrement())
-
-    // Relations
-    project_id     String
-    Project        Project        @relation(fields: [project_id], references: [project_id], onDelete: Cascade)
-    lib_id         String
-    Library        Library        @relation(fields: [project_id, lib_id], references: [project_id, lib_id], onDelete: Cascade)
-    parentId       Int
-    AlphaDiversity AlphaDiversity @relation(fields: [parentId], references: [id], onDelete: Cascade)
-
-    index Float
-
-    @@index([project_id, lib_id])
-}
-
-model BlastQuery {
-    id             Int      @id @default(autoincrement())
-    userId         String
-    dateCalculated DateTime @default(now())
-    sequences      String[]
-
-    // Relations
-    database          String?
-    Assay             Assay?             @relation(fields: [database], references: [assay_name], onDelete: Restrict)
-    BlastQueryResults BlastQueryResult[]
-
-    databaseVersion Int
-    task            String
-    max_target_seqs Int
-    evalue          Float
-    perc_identity   Float
-    qcov_hsp_perc   Float
-
-    @@index([sequences], type: Gin)
-}
-
-model BlastQueryResult {
-    id       Int     @id @default(autoincrement())
-    query    String?
-    sequence String
-
-    // Relations
-    featureid  String
-    Feature    Feature    @relation(fields: [featureid], references: [featureid], onDelete: Cascade)
-    queryId    Int
-    BlastQuery BlastQuery @relation(fields: [queryId], references: [id], onDelete: Cascade)
-
-    percentIdentity Float
-    alignmentLength Int
-    mismatches      Int
-    gapOpens        Int
-    queryStart      Int
-    queryEnd        Int
-    subjectStart    Int
-    subjectEnd      Int
-    eValue          Float
-    bitScore        Float
-
-    @@index([queryId, sequence])
 }

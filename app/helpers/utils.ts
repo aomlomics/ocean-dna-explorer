@@ -455,8 +455,7 @@ export function exploreUrl(
 		| { table: "taxonomy"; taxonomy: TaxonomyModel["taxonomy"] }
 		| {
 				table: "taxonomicHierarchy";
-				project_id: TaxonomicHierarchyModel["project_id"];
-				analysis_run_name: TaxonomicHierarchyModel["analysis_run_name"];
+				refDb: TaxonomicHierarchyModel["refDb"];
 				taxonomy: TaxonomicHierarchyModel["taxonomy"];
 		  }
 	)
@@ -477,7 +476,7 @@ export function exploreUrl(
 	}
 }
 
-export function groupHierarchiesByRanks(hierarchies: TaxonomicHierarchyModel[]) {
+export function sortHierarchiesByRanks(hierarchies: TaxonomicHierarchyModel[]) {
 	//taxonomic counts
 	const hierGroups = {} as Record<
 		string,

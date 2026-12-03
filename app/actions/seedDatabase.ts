@@ -15,6 +15,16 @@ export default async function seedDatabaseAction() {
 		}
 
 		await seedAssays(prisma);
+
+		const existingBackbones = await prisma.taxonomicBackbone.findMany();
+		if (!existingBackbones.length) {
+			await prisma.taxonomicBackbone.create({
+				data: {
+					refDb: "TEST_BACKBONE",
+					rankOrder: ["kingdom", "phylum", "class", "order", "family", "genus", "species"]
+				}
+			});
+		}
 	} catch (err) {
 		console.error(err);
 		throw err;

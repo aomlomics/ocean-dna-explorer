@@ -18,6 +18,7 @@ import Modal from "@/app/components/Modal";
 import { DeadValues } from "@/types/enums";
 import { buildParams } from "@/app/helpers/api";
 import { useTrusted } from "@/app/hooks/TrustedProvider";
+import { capitalizeTable } from "@/app/helpers/utils";
 
 type Operator = "AND" | "OR";
 
@@ -234,7 +235,7 @@ export default function SearchUI({ noTable, ignoreParams }: { noTable?: true; ig
 			if (!field) return "";
 			const mode = formRef.current[`mode_${id}`]?.value as QueryMode;
 
-			const prefix = relation ? `${relation}.` : "";
+			const prefix = relation ? `${capitalizeTable(relation)}.` : "";
 
 			const modeText = mode in MODE_TEXTS ? MODE_TEXTS[mode as keyof typeof MODE_TEXTS] : mode;
 

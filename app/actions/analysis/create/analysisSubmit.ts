@@ -7,6 +7,7 @@ import { type Channel, createProgressStream } from "@/app/helpers/progress";
 import {
 	connectFeatsToSamples,
 	connectHierarchiesToSamples,
+	connectTaxaToSamples,
 	handlePrismaError,
 	PRISMA_PARAM_LIMIT
 } from "@/app/helpers/queries";
@@ -19,6 +20,7 @@ async function doSubmit(
 	analysisChannel: Channel,
 	assignmentsChannel: Channel,
 	occurrencesChannel: Channel,
+	refDb: AnalysisModel["refDb"],
 	trusted: AnalysisModel["trusted"],
 	tagNames: TagModel["tagName"][]
 ) {
@@ -30,12 +32,27 @@ async function doSubmit(
 		return;
 	}
 
+	const backbone = await prisma.taxonomicBackbone.findUnique({
+		where: {
+			refDb
+		},
+		select: {
+			refDb: true,
+			rankOrder: true
+		}
+	});
+	if (!backbone) {
+		await analysisChannel.stream.error(`Taxonomic Backbone with refDb of "${refDb}" does not exist.`);
+		return;
+	}
+
 	let parseResult;
 	try {
 		parseResult = await parseAnalysisFiles({
 			analysisChannel,
 			assignmentsChannel,
 			occurrencesChannel,
+			backbone,
 			trusted
 		});
 		if (!parseResult) {
@@ -130,12 +147,13 @@ async function doSubmit(
 			{ timeout: 0.5 * 60 * 1000 }
 		);
 
+		//check if project exists and has user's id
 		if (!dbProject) {
-			await analysisChannel.stream.error(`Project with project_id of ${analysis.project_id} does not exist.`);
+			await analysisChannel.stream.error(`Project with project_id of "${analysis.project_id}" does not exist.`);
 			return;
 		} else if (!dbProject.userIds.includes(userId)) {
 			await analysisChannel.stream.error(
-				`Permission denied for adding analysis to Project with project_id of ${analysis.project_id}. Please contact submission owner with a request to be added to the Project.`
+				`Permission denied for adding analysis to Project with project_id of "${analysis.project_id}". Please contact submission owner with a request to be added to the Project.`
 			);
 			return;
 		}
@@ -157,7 +175,7 @@ async function doSubmit(
 					await analysisChannel.stream.error(
 						`Some tags are invalid. The invalid tagNames are ${invalidTagNames
 							.map((tagName, i) => (i === invalidTagNames.length - 1 ? `and "${tagName}"` : `"${tagName}"`))
-							.join(", ")}.`
+							.join(invalidTagNames.length === 2 ? " " : ", ")}.`
 					);
 				}
 				return;
@@ -254,11 +272,14 @@ async function doSubmit(
 
 				await connectFeatsToSamples(tx, analysis.project_id, occurrences);
 
+				await connectTaxaToSamples(tx, analysis.project_id, taxaByLibId);
+
 				await tx.taxonomicHierarchy.createMany({
-					data: Object.values(hierarchyByTaxonomy)
+					data: Object.values(hierarchyByTaxonomy),
+					skipDuplicates: true
 				});
 
-				await connectHierarchiesToSamples(tx, analysis.project_id, analysis.analysis_run_name, taxaByLibId);
+				await connectHierarchiesToSamples(tx, analysis.project_id, refDb, taxaByLibId);
 
 				await tx.assignment.createMany({
 					data: assignments
@@ -363,6 +384,7 @@ export default async function analysisSubmitAction(
 	analysisFileUrl: AnalysisModel["analysisMetadataFileUrl_ODE"],
 	assignmentsFileUrl: AnalysisModel["asvFileUrl_ODE"],
 	occurrencesFileUrl: AnalysisModel["occurrenceFileUrl_ODE"],
+	refDb: AnalysisModel["refDb"],
 	trusted: AnalysisModel["trusted"],
 	tagNames: TagModel["tagName"][]
 ) {
@@ -391,6 +413,7 @@ export default async function analysisSubmitAction(
 		{ url: analysisFileUrl, stream: analysisStream },
 		{ url: assignmentsFileUrl, stream: assignmentsStream },
 		{ url: occurrencesFileUrl, stream: occurrencesStream },
+		refDb,
 		trusted,
 		tagNames
 	).then(async (success) => {

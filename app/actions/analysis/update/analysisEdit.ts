@@ -45,6 +45,7 @@ async function doEdit(
 				}
 			},
 			select: {
+				refDb: true,
 				analysisMetadataFileUrl_ODE: true,
 				analysisMetadataFileChecksum_ODE: true,
 				asvFileUrl_ODE: true,
@@ -96,11 +97,13 @@ async function doEdit(
 		});
 
 		if (!dbAnalysis) {
-			await stream.error(`No Analysis with analysis_run_name of "${analysis_run_name}" found.`);
+			await stream.error(
+				`No Analysis with project_id of "${project_id}" and analysis_run_name of "${analysis_run_name}" found.`
+			);
 			return;
 		} else if (!dbAnalysis.Project.userIds.includes(userId)) {
 			await stream.error(
-				`Permission denied for editing analysis with Project with project_id of ${dbAnalysis.project_id}. Please contact submission owner with a request to be added to the Project.`
+				`Permission denied for editing analysis of the Project with project_id of "${dbAnalysis.project_id}". Please contact submission owner with a request to be added to the Project.`
 			);
 			return;
 		}
@@ -113,6 +116,7 @@ async function doEdit(
 					assignmentsUrl: dbAnalysis.asvFileUrl_ODE,
 					occurrencesUrl: dbAnalysis.occurrenceFileUrl_ODE,
 					trusted,
+					refDb: dbAnalysis.refDb,
 					oldChecksum: dbAnalysis.analysisMetadataFileChecksum_ODE
 				});
 				if (!parseResult) {
@@ -125,7 +129,7 @@ async function doEdit(
 
 		await stream.message("Analysis successfully parsed into database format. Parsing data into database.", 50);
 
-		const success = await prisma.$transaction(
+		await prisma.$transaction(
 			async (tx) => {
 				if (parseResult && parseResult.analysis.assay_name !== dbAnalysis.assay_name) {
 					//check if assay is valid
@@ -138,8 +142,7 @@ async function doEdit(
 						}
 					});
 					if (!dbAssay) {
-						await stream.error(`The Assay with assay_name of "${parseResult.analysis.assay_name}" does not exist.`);
-						return;
+						throw new AppError(`The Assay with assay_name of "${parseResult.analysis.assay_name}" does not exist.`);
 					}
 				}
 
@@ -164,15 +167,14 @@ async function doEdit(
 
 						if (invalidTagNames.length) {
 							if (invalidTagNames.length === 1) {
-								await stream.error(`A tag is invalid. The invalid tagName is "${invalidTagNames[0]}".`);
+								throw new AppError(`A tag is invalid. The invalid tagName is "${invalidTagNames[0]}".`);
 							} else {
-								await stream.error(
+								throw new AppError(
 									`Some tags are invalid. The invalid tagNames are ${invalidTagNames
 										.map((tagName, i) => (i === invalidTagNames.length - 1 ? `and "${tagName}"` : `"${tagName}"`))
 										.join(", ")}.`
 								);
 							}
-							return;
 						}
 					}
 
@@ -257,27 +259,24 @@ async function doEdit(
 				}
 
 				await stream.success("Analysis file successfully updated in database.");
-				return true;
 			},
 			{ timeout: 0.5 * 60 * 1000 } //30 seconds
 		);
 
-		if (success) {
-			//only update assay BLAST database if assay has changed
-			if (parseResult && parseResult.analysis.assay_name !== dbAnalysis.assay_name) {
-				fetch(
-					`${process.env.NEXT_PUBLIC_SERVER_URL}/analysis/${project_id}/${analysis_run_name}/afterSubmission${dbAnalysis.assay_name}?delete=true&skipDiversities=true&skipAllBlast=True`,
-					{
-						method: "POST",
-						headers: {
-							Authorization: "Bearer " + (await getToken({ expiresInSeconds: 60 })) //manually set expire time to get fresh token
-						}
+		//only update assay BLAST database if assay has changed
+		if (parseResult && parseResult.analysis.assay_name !== dbAnalysis.assay_name) {
+			fetch(
+				`${process.env.NEXT_PUBLIC_SERVER_URL}/analysis/${project_id}/${analysis_run_name}/afterSubmission${dbAnalysis.assay_name}?delete=true&skipDiversities=true&skipAllBlast=True`,
+				{
+					method: "POST",
+					headers: {
+						Authorization: "Bearer " + (await getToken({ expiresInSeconds: 60 })) //manually set expire time to get fresh token
 					}
-				);
-			}
-
-			return true;
+				}
+			);
 		}
+
+		return true;
 	} catch (err: any) {
 		console.error(err);
 

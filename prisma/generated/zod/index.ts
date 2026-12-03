@@ -56,19 +56,21 @@ export type InputJsonValueType = z.infer<typeof InputJsonValueSchema>;
 
 export const TransactionIsolationLevelSchema = z.enum(['ReadUncommitted','ReadCommitted','RepeatableRead','Serializable']);
 
-export const AnalysisScalarFieldEnumSchema = z.enum(['id','analysis_run_name','dateSubmitted','trusted','editHistory','project_id','assay_name','analysisMetadataFileUrl_ODE','analysisMetadataFileChecksum_ODE','asvFileUrl_ODE','asvFileChecksum_ODE','occurrenceFileUrl_ODE','occurrenceFileChecksum_ODE','sop_bioinformatics','trim_method','trim_param','demux_tool','demux_max_mismatch','merge_tool','merge_min_overlap','min_len_cutoff','min_len_tool','error_rate_tool','error_rate_type','error_rate_cutoff','chimera_check_method','chimera_check_param','otu_clust_tool','otu_clust_cutoff','min_reads_cutoff','min_reads_cutoff_unit','min_reads_tool','otu_db','otu_db_custom','tax_assign_cat','otu_seq_comp_appr','tax_class_id_cutoff','tax_class_query_cutoff','tax_class_collapse','tax_class_other','screen_contam_method','screen_geograph_method','screen_nontarget_method','screen_other','bioinfo_method_additional','asv_method','dada2_trunc_len_f','dada2pe_trunc_len_r','dada2_trim_left_f','dada2pe_trim_left_r','dada2_max_ee_f','dada2pe_max_ee_r','dada2_trunc_q','dada2_pooling_method','dada2_chimera_method','dada2_min_fold_parent_over_abundance','dada2_n_reads_learn','deblur_trim_length','deblur_mean_error','deblur_indel_prob','deblur_indel_max','deblur_min_reads','deblur_min_size','repseqs_min_length','repseqs_max_length','repseqs_min_abundance','repseqs_min_prevalence','discard_untrimmed','otu_num_tax_assigned','output_otu_num','output_read_count','otu_final_description','otu_raw_description','qiime2_version','tourmaline_asv_method','skl_confidence','min_consensus','tourmaline_classify_method','blca_confidence','percent_match','percent_match_Midpoint_ODE','percent_match_End_ODE','percent_query_cover','percent_query_cover_Midpoint_ODE','percent_query_cover_End_ODE']);
+export const AnalysisScalarFieldEnumSchema = z.enum(['id','analysis_run_name','dateSubmitted','trusted','editHistory','project_id','assay_name','refDb','analysisMetadataFileUrl_ODE','analysisMetadataFileChecksum_ODE','asvFileUrl_ODE','asvFileChecksum_ODE','occurrenceFileUrl_ODE','occurrenceFileChecksum_ODE','sop_bioinformatics','trim_method','trim_param','demux_tool','demux_max_mismatch','merge_tool','merge_min_overlap','min_len_cutoff','min_len_tool','error_rate_tool','error_rate_type','error_rate_cutoff','chimera_check_method','chimera_check_param','otu_clust_tool','otu_clust_cutoff','min_reads_cutoff','min_reads_cutoff_unit','min_reads_tool','otu_db','otu_db_custom','tax_assign_cat','otu_seq_comp_appr','tax_class_id_cutoff','tax_class_query_cutoff','tax_class_collapse','tax_class_other','screen_contam_method','screen_geograph_method','screen_nontarget_method','screen_other','bioinfo_method_additional','asv_method','dada2_trunc_len_f','dada2pe_trunc_len_r','dada2_trim_left_f','dada2pe_trim_left_r','dada2_max_ee_f','dada2pe_max_ee_r','dada2_trunc_q','dada2_pooling_method','dada2_chimera_method','dada2_min_fold_parent_over_abundance','dada2_n_reads_learn','deblur_trim_length','deblur_mean_error','deblur_indel_prob','deblur_indel_max','deblur_min_reads','deblur_min_size','repseqs_min_length','repseqs_max_length','repseqs_min_abundance','repseqs_min_prevalence','discard_untrimmed','otu_num_tax_assigned','output_otu_num','output_read_count','otu_final_description','otu_raw_description','qiime2_version','tourmaline_asv_method','skl_confidence','min_consensus','tourmaline_classify_method','blca_confidence','percent_match','percent_match_Midpoint_ODE','percent_match_End_ODE','percent_query_cover','percent_query_cover_Midpoint_ODE','percent_query_cover_End_ODE']);
 
 export const RelationLoadStrategySchema = z.enum(['query','join']);
 
 export const OccurrenceScalarFieldEnumSchema = z.enum(['id','project_id','analysis_run_name','lib_id','featureid','organismQuantity']);
 
-export const AssignmentScalarFieldEnumSchema = z.enum(['id','project_id','analysis_run_name','featureid','taxonomy','Confidence','percent_id','consensus']);
+export const AssignmentScalarFieldEnumSchema = z.enum(['id','project_id','analysis_run_name','featureid','refDb','taxonomy','Confidence','percent_id','consensus','verbatimIdentification','higherClassification']);
 
 export const FeatureScalarFieldEnumSchema = z.enum(['id','featureid','dna_sequence','sequenceLength_ODE']);
 
 export const TaxonomyScalarFieldEnumSchema = z.enum(['id','taxonomy']);
 
-export const TaxonomicHierarchyScalarFieldEnumSchema = z.enum(['id','project_id','analysis_run_name','taxonomy','verbatimIdentification','higherClassification','realm','subrealm','domain','superkingdom','supergroup','kingdom','infrakingdom','subkingdom','phylum','division','subphylum','subdivision','class','subclass','section','subsection','order','suborder','family','subfamily','genus','subgenus','species','subspecies','varietas','forma','biovar','serovar','pathovar','strain','clade','lineage','group','type']);
+export const TaxonomicHierarchyScalarFieldEnumSchema = z.enum(['id','refDb','taxonomy','realm','subrealm','domain','superkingdom','supergroup','kingdom','infrakingdom','subkingdom','phylum','division','subphylum','subdivision','class','subclass','section','subsection','order','suborder','family','subfamily','genus','subgenus','species','subspecies','varietas','forma','biovar','serovar','pathovar','strain','clade','lineage','group','type']);
+
+export const TaxonomicBackboneScalarFieldEnumSchema = z.enum(['id','refDb','rankOrder','url']);
 
 export const TaxonomySpotlightScalarFieldEnumSchema = z.enum(['id','project_id','taxonomy','commonName','imageFileUrl_ODE','description']);
 
@@ -102,17 +104,19 @@ export const JsonNullValueFilterSchema: z.ZodType<Prisma.JsonNullValueFilter> = 
 
 export const NullsOrderSchema = z.enum(['first','last']);
 
-export const AnalysisOrderByRelevanceFieldEnumSchema = z.enum(['analysis_run_name','project_id','assay_name','analysisMetadataFileUrl_ODE','analysisMetadataFileChecksum_ODE','asvFileUrl_ODE','asvFileChecksum_ODE','occurrenceFileUrl_ODE','occurrenceFileChecksum_ODE','sop_bioinformatics','trim_method','trim_param','demux_tool','merge_tool','min_len_tool','error_rate_tool','error_rate_type','chimera_check_method','chimera_check_param','otu_clust_tool','min_reads_cutoff_unit','min_reads_tool','otu_db','otu_db_custom','tax_assign_cat','otu_seq_comp_appr','tax_class_collapse','tax_class_other','screen_contam_method','screen_geograph_method','screen_nontarget_method','screen_other','bioinfo_method_additional','asv_method','dada2_pooling_method','dada2_chimera_method','otu_final_description','otu_raw_description','qiime2_version','tourmaline_asv_method','tourmaline_classify_method']);
+export const AnalysisOrderByRelevanceFieldEnumSchema = z.enum(['analysis_run_name','project_id','assay_name','refDb','analysisMetadataFileUrl_ODE','analysisMetadataFileChecksum_ODE','asvFileUrl_ODE','asvFileChecksum_ODE','occurrenceFileUrl_ODE','occurrenceFileChecksum_ODE','sop_bioinformatics','trim_method','trim_param','demux_tool','merge_tool','min_len_tool','error_rate_tool','error_rate_type','chimera_check_method','chimera_check_param','otu_clust_tool','min_reads_cutoff_unit','min_reads_tool','otu_db','otu_db_custom','tax_assign_cat','otu_seq_comp_appr','tax_class_collapse','tax_class_other','screen_contam_method','screen_geograph_method','screen_nontarget_method','screen_other','bioinfo_method_additional','asv_method','dada2_pooling_method','dada2_chimera_method','otu_final_description','otu_raw_description','qiime2_version','tourmaline_asv_method','tourmaline_classify_method']);
 
 export const OccurrenceOrderByRelevanceFieldEnumSchema = z.enum(['project_id','analysis_run_name','lib_id','featureid']);
 
-export const AssignmentOrderByRelevanceFieldEnumSchema = z.enum(['project_id','analysis_run_name','featureid','taxonomy']);
+export const AssignmentOrderByRelevanceFieldEnumSchema = z.enum(['project_id','analysis_run_name','featureid','refDb','taxonomy','verbatimIdentification','higherClassification']);
 
 export const FeatureOrderByRelevanceFieldEnumSchema = z.enum(['featureid','dna_sequence']);
 
 export const TaxonomyOrderByRelevanceFieldEnumSchema = z.enum(['taxonomy']);
 
-export const TaxonomicHierarchyOrderByRelevanceFieldEnumSchema = z.enum(['project_id','analysis_run_name','taxonomy','verbatimIdentification','higherClassification','realm','subrealm','domain','superkingdom','supergroup','kingdom','infrakingdom','subkingdom','phylum','division','subphylum','subdivision','class','subclass','section','subsection','order','suborder','family','subfamily','genus','subgenus','species','subspecies','varietas','forma','biovar','serovar','pathovar','strain','clade','lineage','group','type']);
+export const TaxonomicHierarchyOrderByRelevanceFieldEnumSchema = z.enum(['refDb','taxonomy','realm','subrealm','domain','superkingdom','supergroup','kingdom','infrakingdom','subkingdom','phylum','division','subphylum','subdivision','class','subclass','section','subsection','order','suborder','family','subfamily','genus','subgenus','species','subspecies','varietas','forma','biovar','serovar','pathovar','strain','clade','lineage','group','type']);
+
+export const TaxonomicBackboneOrderByRelevanceFieldEnumSchema = z.enum(['refDb','rankOrder','url']);
 
 export const TaxonomySpotlightOrderByRelevanceFieldEnumSchema = z.enum(['project_id','taxonomy','commonName','imageFileUrl_ODE','description']);
 
@@ -172,6 +176,7 @@ export const AnalysisSchema = z.object({
   editHistory: JsonValueSchema.nullable(),
   project_id: z.string(),
   assay_name: z.string(),
+  refDb: z.string(),
   analysisMetadataFileUrl_ODE: z.string(),
   analysisMetadataFileChecksum_ODE: z.string(),
   asvFileUrl_ODE: z.string(),
@@ -278,6 +283,7 @@ export type AnalysisOptionalDefaults = z.infer<typeof AnalysisOptionalDefaultsSc
 export type AnalysisRelations = {
   Project: ProjectWithRelations;
   Assay: AssayWithRelations;
+  TaxonomicBackbone: TaxonomicBackboneWithRelations;
   Libraries: LibraryWithRelations[];
   Occurrences: OccurrenceWithRelations[];
   Assignments: AssignmentWithRelations[];
@@ -293,6 +299,7 @@ export type AnalysisWithRelations = Omit<z.infer<typeof AnalysisSchema>, "editHi
 export const AnalysisWithRelationsSchema: z.ZodType<AnalysisWithRelations> = AnalysisSchema.merge(z.object({
   Project: z.lazy(() => ProjectWithRelationsSchema),
   Assay: z.lazy(() => AssayWithRelationsSchema),
+  TaxonomicBackbone: z.lazy(() => TaxonomicBackboneWithRelationsSchema),
   Libraries: z.lazy(() => LibraryWithRelationsSchema).array(),
   Occurrences: z.lazy(() => OccurrenceWithRelationsSchema).array(),
   Assignments: z.lazy(() => AssignmentWithRelationsSchema).array(),
@@ -307,6 +314,7 @@ export const AnalysisWithRelationsSchema: z.ZodType<AnalysisWithRelations> = Ana
 export type AnalysisOptionalDefaultsRelations = {
   Project: ProjectOptionalDefaultsWithRelations;
   Assay: AssayOptionalDefaultsWithRelations;
+  TaxonomicBackbone: TaxonomicBackboneOptionalDefaultsWithRelations;
   Libraries: LibraryOptionalDefaultsWithRelations[];
   Occurrences: OccurrenceOptionalDefaultsWithRelations[];
   Assignments: AssignmentOptionalDefaultsWithRelations[];
@@ -322,6 +330,7 @@ export type AnalysisOptionalDefaultsWithRelations = Omit<z.infer<typeof Analysis
 export const AnalysisOptionalDefaultsWithRelationsSchema: z.ZodType<AnalysisOptionalDefaultsWithRelations> = AnalysisOptionalDefaultsSchema.merge(z.object({
   Project: z.lazy(() => ProjectOptionalDefaultsWithRelationsSchema),
   Assay: z.lazy(() => AssayOptionalDefaultsWithRelationsSchema),
+  TaxonomicBackbone: z.lazy(() => TaxonomicBackboneOptionalDefaultsWithRelationsSchema),
   Libraries: z.lazy(() => LibraryOptionalDefaultsWithRelationsSchema).array(),
   Occurrences: z.lazy(() => OccurrenceOptionalDefaultsWithRelationsSchema).array(),
   Assignments: z.lazy(() => AssignmentOptionalDefaultsWithRelationsSchema).array(),
@@ -336,6 +345,7 @@ export const AnalysisOptionalDefaultsWithRelationsSchema: z.ZodType<AnalysisOpti
 export type AnalysisPartialRelations = {
   Project?: ProjectPartialWithRelations;
   Assay?: AssayPartialWithRelations;
+  TaxonomicBackbone?: TaxonomicBackbonePartialWithRelations;
   Libraries?: LibraryPartialWithRelations[];
   Occurrences?: OccurrencePartialWithRelations[];
   Assignments?: AssignmentPartialWithRelations[];
@@ -351,6 +361,7 @@ export type AnalysisPartialWithRelations = Omit<z.infer<typeof AnalysisPartialSc
 export const AnalysisPartialWithRelationsSchema: z.ZodType<AnalysisPartialWithRelations> = AnalysisPartialSchema.merge(z.object({
   Project: z.lazy(() => ProjectPartialWithRelationsSchema),
   Assay: z.lazy(() => AssayPartialWithRelationsSchema),
+  TaxonomicBackbone: z.lazy(() => TaxonomicBackbonePartialWithRelationsSchema),
   Libraries: z.lazy(() => LibraryPartialWithRelationsSchema).array(),
   Occurrences: z.lazy(() => OccurrencePartialWithRelationsSchema).array(),
   Assignments: z.lazy(() => AssignmentPartialWithRelationsSchema).array(),
@@ -366,6 +377,7 @@ export type AnalysisOptionalDefaultsWithPartialRelations = Omit<z.infer<typeof A
 export const AnalysisOptionalDefaultsWithPartialRelationsSchema: z.ZodType<AnalysisOptionalDefaultsWithPartialRelations> = AnalysisOptionalDefaultsSchema.merge(z.object({
   Project: z.lazy(() => ProjectPartialWithRelationsSchema),
   Assay: z.lazy(() => AssayPartialWithRelationsSchema),
+  TaxonomicBackbone: z.lazy(() => TaxonomicBackbonePartialWithRelationsSchema),
   Libraries: z.lazy(() => LibraryPartialWithRelationsSchema).array(),
   Occurrences: z.lazy(() => OccurrencePartialWithRelationsSchema).array(),
   Assignments: z.lazy(() => AssignmentPartialWithRelationsSchema).array(),
@@ -381,6 +393,7 @@ export type AnalysisWithPartialRelations = Omit<z.infer<typeof AnalysisSchema>, 
 export const AnalysisWithPartialRelationsSchema: z.ZodType<AnalysisWithPartialRelations> = AnalysisSchema.merge(z.object({
   Project: z.lazy(() => ProjectPartialWithRelationsSchema),
   Assay: z.lazy(() => AssayPartialWithRelationsSchema),
+  TaxonomicBackbone: z.lazy(() => TaxonomicBackbonePartialWithRelationsSchema),
   Libraries: z.lazy(() => LibraryPartialWithRelationsSchema).array(),
   Occurrences: z.lazy(() => OccurrencePartialWithRelationsSchema).array(),
   Assignments: z.lazy(() => AssignmentPartialWithRelationsSchema).array(),
@@ -513,10 +526,13 @@ export const AssignmentSchema = z.object({
   project_id: z.string(),
   analysis_run_name: z.string(),
   featureid: z.string(),
+  refDb: z.string(),
   taxonomy: z.string(),
   Confidence: z.number().lte(1, { message: "Confidence must be less than or equal to one." }).nullish(),
   percent_id: z.number().nullish(),
   consensus: z.number().nullish(),
+  verbatimIdentification: z.string(),
+  higherClassification: z.string().nullish(),
 })
 
 export type Assignment = z.infer<typeof AssignmentSchema>
@@ -545,6 +561,7 @@ export type AssignmentRelations = {
   Project: ProjectWithRelations;
   Analysis: AnalysisWithRelations;
   Feature: FeatureWithRelations;
+  TaxonomicBackbone: TaxonomicBackboneWithRelations;
   Taxonomy: TaxonomyWithRelations;
   TaxonomicHierarchy: TaxonomicHierarchyWithRelations;
   Occurrences: OccurrenceWithRelations[];
@@ -556,6 +573,7 @@ export const AssignmentWithRelationsSchema: z.ZodType<AssignmentWithRelations> =
   Project: z.lazy(() => ProjectWithRelationsSchema),
   Analysis: z.lazy(() => AnalysisWithRelationsSchema),
   Feature: z.lazy(() => FeatureWithRelationsSchema),
+  TaxonomicBackbone: z.lazy(() => TaxonomicBackboneWithRelationsSchema),
   Taxonomy: z.lazy(() => TaxonomyWithRelationsSchema),
   TaxonomicHierarchy: z.lazy(() => TaxonomicHierarchyWithRelationsSchema),
   Occurrences: z.lazy(() => OccurrenceWithRelationsSchema).array(),
@@ -568,6 +586,7 @@ export type AssignmentOptionalDefaultsRelations = {
   Project: ProjectOptionalDefaultsWithRelations;
   Analysis: AnalysisOptionalDefaultsWithRelations;
   Feature: FeatureOptionalDefaultsWithRelations;
+  TaxonomicBackbone: TaxonomicBackboneOptionalDefaultsWithRelations;
   Taxonomy: TaxonomyOptionalDefaultsWithRelations;
   TaxonomicHierarchy: TaxonomicHierarchyOptionalDefaultsWithRelations;
   Occurrences: OccurrenceOptionalDefaultsWithRelations[];
@@ -579,6 +598,7 @@ export const AssignmentOptionalDefaultsWithRelationsSchema: z.ZodType<Assignment
   Project: z.lazy(() => ProjectOptionalDefaultsWithRelationsSchema),
   Analysis: z.lazy(() => AnalysisOptionalDefaultsWithRelationsSchema),
   Feature: z.lazy(() => FeatureOptionalDefaultsWithRelationsSchema),
+  TaxonomicBackbone: z.lazy(() => TaxonomicBackboneOptionalDefaultsWithRelationsSchema),
   Taxonomy: z.lazy(() => TaxonomyOptionalDefaultsWithRelationsSchema),
   TaxonomicHierarchy: z.lazy(() => TaxonomicHierarchyOptionalDefaultsWithRelationsSchema),
   Occurrences: z.lazy(() => OccurrenceOptionalDefaultsWithRelationsSchema).array(),
@@ -591,6 +611,7 @@ export type AssignmentPartialRelations = {
   Project?: ProjectPartialWithRelations;
   Analysis?: AnalysisPartialWithRelations;
   Feature?: FeaturePartialWithRelations;
+  TaxonomicBackbone?: TaxonomicBackbonePartialWithRelations;
   Taxonomy?: TaxonomyPartialWithRelations;
   TaxonomicHierarchy?: TaxonomicHierarchyPartialWithRelations;
   Occurrences?: OccurrencePartialWithRelations[];
@@ -602,6 +623,7 @@ export const AssignmentPartialWithRelationsSchema: z.ZodType<AssignmentPartialWi
   Project: z.lazy(() => ProjectPartialWithRelationsSchema),
   Analysis: z.lazy(() => AnalysisPartialWithRelationsSchema),
   Feature: z.lazy(() => FeaturePartialWithRelationsSchema),
+  TaxonomicBackbone: z.lazy(() => TaxonomicBackbonePartialWithRelationsSchema),
   Taxonomy: z.lazy(() => TaxonomyPartialWithRelationsSchema),
   TaxonomicHierarchy: z.lazy(() => TaxonomicHierarchyPartialWithRelationsSchema),
   Occurrences: z.lazy(() => OccurrencePartialWithRelationsSchema).array(),
@@ -613,6 +635,7 @@ export const AssignmentOptionalDefaultsWithPartialRelationsSchema: z.ZodType<Ass
   Project: z.lazy(() => ProjectPartialWithRelationsSchema),
   Analysis: z.lazy(() => AnalysisPartialWithRelationsSchema),
   Feature: z.lazy(() => FeaturePartialWithRelationsSchema),
+  TaxonomicBackbone: z.lazy(() => TaxonomicBackbonePartialWithRelationsSchema),
   Taxonomy: z.lazy(() => TaxonomyPartialWithRelationsSchema),
   TaxonomicHierarchy: z.lazy(() => TaxonomicHierarchyPartialWithRelationsSchema),
   Occurrences: z.lazy(() => OccurrencePartialWithRelationsSchema).array(),
@@ -624,6 +647,7 @@ export const AssignmentWithPartialRelationsSchema: z.ZodType<AssignmentWithParti
   Project: z.lazy(() => ProjectPartialWithRelationsSchema),
   Analysis: z.lazy(() => AnalysisPartialWithRelationsSchema),
   Feature: z.lazy(() => FeaturePartialWithRelationsSchema),
+  TaxonomicBackbone: z.lazy(() => TaxonomicBackbonePartialWithRelationsSchema),
   Taxonomy: z.lazy(() => TaxonomyPartialWithRelationsSchema),
   TaxonomicHierarchy: z.lazy(() => TaxonomicHierarchyPartialWithRelationsSchema),
   Occurrences: z.lazy(() => OccurrencePartialWithRelationsSchema).array(),
@@ -766,6 +790,7 @@ export type TaxonomyOptionalDefaults = z.infer<typeof TaxonomyOptionalDefaultsSc
 //------------------------------------------------------
 
 export type TaxonomyRelations = {
+  Samples: SampleWithRelations[];
   Assignments: AssignmentWithRelations[];
   TaxonomicHierarchies: TaxonomicHierarchyWithRelations[];
   TaxonomySpotlights: TaxonomySpotlightWithRelations[];
@@ -774,6 +799,7 @@ export type TaxonomyRelations = {
 export type TaxonomyWithRelations = z.infer<typeof TaxonomySchema> & TaxonomyRelations
 
 export const TaxonomyWithRelationsSchema: z.ZodType<TaxonomyWithRelations> = TaxonomySchema.merge(z.object({
+  Samples: z.lazy(() => SampleWithRelationsSchema).array(),
   Assignments: z.lazy(() => AssignmentWithRelationsSchema).array(),
   TaxonomicHierarchies: z.lazy(() => TaxonomicHierarchyWithRelationsSchema).array(),
   TaxonomySpotlights: z.lazy(() => TaxonomySpotlightWithRelationsSchema).array(),
@@ -783,6 +809,7 @@ export const TaxonomyWithRelationsSchema: z.ZodType<TaxonomyWithRelations> = Tax
 //------------------------------------------------------
 
 export type TaxonomyOptionalDefaultsRelations = {
+  Samples: SampleOptionalDefaultsWithRelations[];
   Assignments: AssignmentOptionalDefaultsWithRelations[];
   TaxonomicHierarchies: TaxonomicHierarchyOptionalDefaultsWithRelations[];
   TaxonomySpotlights: TaxonomySpotlightOptionalDefaultsWithRelations[];
@@ -791,6 +818,7 @@ export type TaxonomyOptionalDefaultsRelations = {
 export type TaxonomyOptionalDefaultsWithRelations = z.infer<typeof TaxonomyOptionalDefaultsSchema> & TaxonomyOptionalDefaultsRelations
 
 export const TaxonomyOptionalDefaultsWithRelationsSchema: z.ZodType<TaxonomyOptionalDefaultsWithRelations> = TaxonomyOptionalDefaultsSchema.merge(z.object({
+  Samples: z.lazy(() => SampleOptionalDefaultsWithRelationsSchema).array(),
   Assignments: z.lazy(() => AssignmentOptionalDefaultsWithRelationsSchema).array(),
   TaxonomicHierarchies: z.lazy(() => TaxonomicHierarchyOptionalDefaultsWithRelationsSchema).array(),
   TaxonomySpotlights: z.lazy(() => TaxonomySpotlightOptionalDefaultsWithRelationsSchema).array(),
@@ -800,6 +828,7 @@ export const TaxonomyOptionalDefaultsWithRelationsSchema: z.ZodType<TaxonomyOpti
 //------------------------------------------------------
 
 export type TaxonomyPartialRelations = {
+  Samples?: SamplePartialWithRelations[];
   Assignments?: AssignmentPartialWithRelations[];
   TaxonomicHierarchies?: TaxonomicHierarchyPartialWithRelations[];
   TaxonomySpotlights?: TaxonomySpotlightPartialWithRelations[];
@@ -808,6 +837,7 @@ export type TaxonomyPartialRelations = {
 export type TaxonomyPartialWithRelations = z.infer<typeof TaxonomyPartialSchema> & TaxonomyPartialRelations
 
 export const TaxonomyPartialWithRelationsSchema: z.ZodType<TaxonomyPartialWithRelations> = TaxonomyPartialSchema.merge(z.object({
+  Samples: z.lazy(() => SamplePartialWithRelationsSchema).array(),
   Assignments: z.lazy(() => AssignmentPartialWithRelationsSchema).array(),
   TaxonomicHierarchies: z.lazy(() => TaxonomicHierarchyPartialWithRelationsSchema).array(),
   TaxonomySpotlights: z.lazy(() => TaxonomySpotlightPartialWithRelationsSchema).array(),
@@ -816,6 +846,7 @@ export const TaxonomyPartialWithRelationsSchema: z.ZodType<TaxonomyPartialWithRe
 export type TaxonomyOptionalDefaultsWithPartialRelations = z.infer<typeof TaxonomyOptionalDefaultsSchema> & TaxonomyPartialRelations
 
 export const TaxonomyOptionalDefaultsWithPartialRelationsSchema: z.ZodType<TaxonomyOptionalDefaultsWithPartialRelations> = TaxonomyOptionalDefaultsSchema.merge(z.object({
+  Samples: z.lazy(() => SamplePartialWithRelationsSchema).array(),
   Assignments: z.lazy(() => AssignmentPartialWithRelationsSchema).array(),
   TaxonomicHierarchies: z.lazy(() => TaxonomicHierarchyPartialWithRelationsSchema).array(),
   TaxonomySpotlights: z.lazy(() => TaxonomySpotlightPartialWithRelationsSchema).array(),
@@ -824,6 +855,7 @@ export const TaxonomyOptionalDefaultsWithPartialRelationsSchema: z.ZodType<Taxon
 export type TaxonomyWithPartialRelations = z.infer<typeof TaxonomySchema> & TaxonomyPartialRelations
 
 export const TaxonomyWithPartialRelationsSchema: z.ZodType<TaxonomyWithPartialRelations> = TaxonomySchema.merge(z.object({
+  Samples: z.lazy(() => SamplePartialWithRelationsSchema).array(),
   Assignments: z.lazy(() => AssignmentPartialWithRelationsSchema).array(),
   TaxonomicHierarchies: z.lazy(() => TaxonomicHierarchyPartialWithRelationsSchema).array(),
   TaxonomySpotlights: z.lazy(() => TaxonomySpotlightPartialWithRelationsSchema).array(),
@@ -835,11 +867,8 @@ export const TaxonomyWithPartialRelationsSchema: z.ZodType<TaxonomyWithPartialRe
 
 export const TaxonomicHierarchySchema = z.object({
   id: z.number().int(),
-  project_id: z.string(),
-  analysis_run_name: z.string(),
+  refDb: z.string(),
   taxonomy: z.string(),
-  verbatimIdentification: z.string(),
-  higherClassification: z.string().nullish(),
   realm: z.string().nullish(),
   subrealm: z.string().nullish(),
   domain: z.string().nullish(),
@@ -899,9 +928,9 @@ export type TaxonomicHierarchyOptionalDefaults = z.infer<typeof TaxonomicHierarc
 //------------------------------------------------------
 
 export type TaxonomicHierarchyRelations = {
-  Project: ProjectWithRelations;
-  Analysis: AnalysisWithRelations;
+  TaxonomicBackbone: TaxonomicBackboneWithRelations;
   Taxonomy: TaxonomyWithRelations;
+  Analyses: AnalysisWithRelations[];
   Samples: SampleWithRelations[];
   Assignments: AssignmentWithRelations[];
 };
@@ -909,9 +938,9 @@ export type TaxonomicHierarchyRelations = {
 export type TaxonomicHierarchyWithRelations = z.infer<typeof TaxonomicHierarchySchema> & TaxonomicHierarchyRelations
 
 export const TaxonomicHierarchyWithRelationsSchema: z.ZodType<TaxonomicHierarchyWithRelations> = TaxonomicHierarchySchema.merge(z.object({
-  Project: z.lazy(() => ProjectWithRelationsSchema),
-  Analysis: z.lazy(() => AnalysisWithRelationsSchema),
+  TaxonomicBackbone: z.lazy(() => TaxonomicBackboneWithRelationsSchema),
   Taxonomy: z.lazy(() => TaxonomyWithRelationsSchema),
+  Analyses: z.lazy(() => AnalysisWithRelationsSchema).array(),
   Samples: z.lazy(() => SampleWithRelationsSchema).array(),
   Assignments: z.lazy(() => AssignmentWithRelationsSchema).array(),
 }))
@@ -920,9 +949,9 @@ export const TaxonomicHierarchyWithRelationsSchema: z.ZodType<TaxonomicHierarchy
 //------------------------------------------------------
 
 export type TaxonomicHierarchyOptionalDefaultsRelations = {
-  Project: ProjectOptionalDefaultsWithRelations;
-  Analysis: AnalysisOptionalDefaultsWithRelations;
+  TaxonomicBackbone: TaxonomicBackboneOptionalDefaultsWithRelations;
   Taxonomy: TaxonomyOptionalDefaultsWithRelations;
+  Analyses: AnalysisOptionalDefaultsWithRelations[];
   Samples: SampleOptionalDefaultsWithRelations[];
   Assignments: AssignmentOptionalDefaultsWithRelations[];
 };
@@ -930,9 +959,9 @@ export type TaxonomicHierarchyOptionalDefaultsRelations = {
 export type TaxonomicHierarchyOptionalDefaultsWithRelations = z.infer<typeof TaxonomicHierarchyOptionalDefaultsSchema> & TaxonomicHierarchyOptionalDefaultsRelations
 
 export const TaxonomicHierarchyOptionalDefaultsWithRelationsSchema: z.ZodType<TaxonomicHierarchyOptionalDefaultsWithRelations> = TaxonomicHierarchyOptionalDefaultsSchema.merge(z.object({
-  Project: z.lazy(() => ProjectOptionalDefaultsWithRelationsSchema),
-  Analysis: z.lazy(() => AnalysisOptionalDefaultsWithRelationsSchema),
+  TaxonomicBackbone: z.lazy(() => TaxonomicBackboneOptionalDefaultsWithRelationsSchema),
   Taxonomy: z.lazy(() => TaxonomyOptionalDefaultsWithRelationsSchema),
+  Analyses: z.lazy(() => AnalysisOptionalDefaultsWithRelationsSchema).array(),
   Samples: z.lazy(() => SampleOptionalDefaultsWithRelationsSchema).array(),
   Assignments: z.lazy(() => AssignmentOptionalDefaultsWithRelationsSchema).array(),
 }))
@@ -941,9 +970,9 @@ export const TaxonomicHierarchyOptionalDefaultsWithRelationsSchema: z.ZodType<Ta
 //------------------------------------------------------
 
 export type TaxonomicHierarchyPartialRelations = {
-  Project?: ProjectPartialWithRelations;
-  Analysis?: AnalysisPartialWithRelations;
+  TaxonomicBackbone?: TaxonomicBackbonePartialWithRelations;
   Taxonomy?: TaxonomyPartialWithRelations;
+  Analyses?: AnalysisPartialWithRelations[];
   Samples?: SamplePartialWithRelations[];
   Assignments?: AssignmentPartialWithRelations[];
 };
@@ -951,9 +980,9 @@ export type TaxonomicHierarchyPartialRelations = {
 export type TaxonomicHierarchyPartialWithRelations = z.infer<typeof TaxonomicHierarchyPartialSchema> & TaxonomicHierarchyPartialRelations
 
 export const TaxonomicHierarchyPartialWithRelationsSchema: z.ZodType<TaxonomicHierarchyPartialWithRelations> = TaxonomicHierarchyPartialSchema.merge(z.object({
-  Project: z.lazy(() => ProjectPartialWithRelationsSchema),
-  Analysis: z.lazy(() => AnalysisPartialWithRelationsSchema),
+  TaxonomicBackbone: z.lazy(() => TaxonomicBackbonePartialWithRelationsSchema),
   Taxonomy: z.lazy(() => TaxonomyPartialWithRelationsSchema),
+  Analyses: z.lazy(() => AnalysisPartialWithRelationsSchema).array(),
   Samples: z.lazy(() => SamplePartialWithRelationsSchema).array(),
   Assignments: z.lazy(() => AssignmentPartialWithRelationsSchema).array(),
 })).partial()
@@ -961,9 +990,9 @@ export const TaxonomicHierarchyPartialWithRelationsSchema: z.ZodType<TaxonomicHi
 export type TaxonomicHierarchyOptionalDefaultsWithPartialRelations = z.infer<typeof TaxonomicHierarchyOptionalDefaultsSchema> & TaxonomicHierarchyPartialRelations
 
 export const TaxonomicHierarchyOptionalDefaultsWithPartialRelationsSchema: z.ZodType<TaxonomicHierarchyOptionalDefaultsWithPartialRelations> = TaxonomicHierarchyOptionalDefaultsSchema.merge(z.object({
-  Project: z.lazy(() => ProjectPartialWithRelationsSchema),
-  Analysis: z.lazy(() => AnalysisPartialWithRelationsSchema),
+  TaxonomicBackbone: z.lazy(() => TaxonomicBackbonePartialWithRelationsSchema),
   Taxonomy: z.lazy(() => TaxonomyPartialWithRelationsSchema),
+  Analyses: z.lazy(() => AnalysisPartialWithRelationsSchema).array(),
   Samples: z.lazy(() => SamplePartialWithRelationsSchema).array(),
   Assignments: z.lazy(() => AssignmentPartialWithRelationsSchema).array(),
 }).partial())
@@ -971,11 +1000,108 @@ export const TaxonomicHierarchyOptionalDefaultsWithPartialRelationsSchema: z.Zod
 export type TaxonomicHierarchyWithPartialRelations = z.infer<typeof TaxonomicHierarchySchema> & TaxonomicHierarchyPartialRelations
 
 export const TaxonomicHierarchyWithPartialRelationsSchema: z.ZodType<TaxonomicHierarchyWithPartialRelations> = TaxonomicHierarchySchema.merge(z.object({
-  Project: z.lazy(() => ProjectPartialWithRelationsSchema),
-  Analysis: z.lazy(() => AnalysisPartialWithRelationsSchema),
+  TaxonomicBackbone: z.lazy(() => TaxonomicBackbonePartialWithRelationsSchema),
   Taxonomy: z.lazy(() => TaxonomyPartialWithRelationsSchema),
+  Analyses: z.lazy(() => AnalysisPartialWithRelationsSchema).array(),
   Samples: z.lazy(() => SamplePartialWithRelationsSchema).array(),
   Assignments: z.lazy(() => AssignmentPartialWithRelationsSchema).array(),
+}).partial())
+
+/////////////////////////////////////////
+// TAXONOMIC BACKBONE SCHEMA
+/////////////////////////////////////////
+
+export const TaxonomicBackboneSchema = z.object({
+  id: z.number().int(),
+  refDb: z.string(),
+  rankOrder: z.string().array(),
+  url: z.string().nullish(),
+})
+
+export type TaxonomicBackbone = z.infer<typeof TaxonomicBackboneSchema>
+
+/////////////////////////////////////////
+// TAXONOMIC BACKBONE PARTIAL SCHEMA
+/////////////////////////////////////////
+
+export const TaxonomicBackbonePartialSchema = TaxonomicBackboneSchema.partial()
+
+export type TaxonomicBackbonePartial = z.infer<typeof TaxonomicBackbonePartialSchema>
+
+// TAXONOMIC BACKBONE OPTIONAL DEFAULTS SCHEMA
+//------------------------------------------------------
+
+export const TaxonomicBackboneOptionalDefaultsSchema = TaxonomicBackboneSchema.merge(z.object({
+  id: z.number().int().optional(),
+}))
+
+export type TaxonomicBackboneOptionalDefaults = z.infer<typeof TaxonomicBackboneOptionalDefaultsSchema>
+
+// TAXONOMIC BACKBONE RELATION SCHEMA
+//------------------------------------------------------
+
+export type TaxonomicBackboneRelations = {
+  Analyses: AnalysisWithRelations[];
+  Assignments: AssignmentWithRelations[];
+  TaxonomicHierarchies: TaxonomicHierarchyWithRelations[];
+};
+
+export type TaxonomicBackboneWithRelations = z.infer<typeof TaxonomicBackboneSchema> & TaxonomicBackboneRelations
+
+export const TaxonomicBackboneWithRelationsSchema: z.ZodType<TaxonomicBackboneWithRelations> = TaxonomicBackboneSchema.merge(z.object({
+  Analyses: z.lazy(() => AnalysisWithRelationsSchema).array(),
+  Assignments: z.lazy(() => AssignmentWithRelationsSchema).array(),
+  TaxonomicHierarchies: z.lazy(() => TaxonomicHierarchyWithRelationsSchema).array(),
+}))
+
+// TAXONOMIC BACKBONE OPTIONAL DEFAULTS RELATION SCHEMA
+//------------------------------------------------------
+
+export type TaxonomicBackboneOptionalDefaultsRelations = {
+  Analyses: AnalysisOptionalDefaultsWithRelations[];
+  Assignments: AssignmentOptionalDefaultsWithRelations[];
+  TaxonomicHierarchies: TaxonomicHierarchyOptionalDefaultsWithRelations[];
+};
+
+export type TaxonomicBackboneOptionalDefaultsWithRelations = z.infer<typeof TaxonomicBackboneOptionalDefaultsSchema> & TaxonomicBackboneOptionalDefaultsRelations
+
+export const TaxonomicBackboneOptionalDefaultsWithRelationsSchema: z.ZodType<TaxonomicBackboneOptionalDefaultsWithRelations> = TaxonomicBackboneOptionalDefaultsSchema.merge(z.object({
+  Analyses: z.lazy(() => AnalysisOptionalDefaultsWithRelationsSchema).array(),
+  Assignments: z.lazy(() => AssignmentOptionalDefaultsWithRelationsSchema).array(),
+  TaxonomicHierarchies: z.lazy(() => TaxonomicHierarchyOptionalDefaultsWithRelationsSchema).array(),
+}))
+
+// TAXONOMIC BACKBONE PARTIAL RELATION SCHEMA
+//------------------------------------------------------
+
+export type TaxonomicBackbonePartialRelations = {
+  Analyses?: AnalysisPartialWithRelations[];
+  Assignments?: AssignmentPartialWithRelations[];
+  TaxonomicHierarchies?: TaxonomicHierarchyPartialWithRelations[];
+};
+
+export type TaxonomicBackbonePartialWithRelations = z.infer<typeof TaxonomicBackbonePartialSchema> & TaxonomicBackbonePartialRelations
+
+export const TaxonomicBackbonePartialWithRelationsSchema: z.ZodType<TaxonomicBackbonePartialWithRelations> = TaxonomicBackbonePartialSchema.merge(z.object({
+  Analyses: z.lazy(() => AnalysisPartialWithRelationsSchema).array(),
+  Assignments: z.lazy(() => AssignmentPartialWithRelationsSchema).array(),
+  TaxonomicHierarchies: z.lazy(() => TaxonomicHierarchyPartialWithRelationsSchema).array(),
+})).partial()
+
+export type TaxonomicBackboneOptionalDefaultsWithPartialRelations = z.infer<typeof TaxonomicBackboneOptionalDefaultsSchema> & TaxonomicBackbonePartialRelations
+
+export const TaxonomicBackboneOptionalDefaultsWithPartialRelationsSchema: z.ZodType<TaxonomicBackboneOptionalDefaultsWithPartialRelations> = TaxonomicBackboneOptionalDefaultsSchema.merge(z.object({
+  Analyses: z.lazy(() => AnalysisPartialWithRelationsSchema).array(),
+  Assignments: z.lazy(() => AssignmentPartialWithRelationsSchema).array(),
+  TaxonomicHierarchies: z.lazy(() => TaxonomicHierarchyPartialWithRelationsSchema).array(),
+}).partial())
+
+export type TaxonomicBackboneWithPartialRelations = z.infer<typeof TaxonomicBackboneSchema> & TaxonomicBackbonePartialRelations
+
+export const TaxonomicBackboneWithPartialRelationsSchema: z.ZodType<TaxonomicBackboneWithPartialRelations> = TaxonomicBackboneSchema.merge(z.object({
+  Analyses: z.lazy(() => AnalysisPartialWithRelationsSchema).array(),
+  Assignments: z.lazy(() => AssignmentPartialWithRelationsSchema).array(),
+  TaxonomicHierarchies: z.lazy(() => TaxonomicHierarchyPartialWithRelationsSchema).array(),
 }).partial())
 
 /////////////////////////////////////////
@@ -1629,7 +1755,6 @@ export type ProjectRelations = {
   Analyses: AnalysisWithRelations[];
   Occurrences: OccurrenceWithRelations[];
   Assignments: AssignmentWithRelations[];
-  TaxonomicHierarchies: TaxonomicHierarchyWithRelations[];
   AlphaDiversities: AlphaDiversityWithRelations[];
   AlphaDiversityIndexes: AlphaDiversityIndexWithRelations[];
   TaxonomySpotlights: TaxonomySpotlightWithRelations[];
@@ -1647,7 +1772,6 @@ export const ProjectWithRelationsSchema: z.ZodType<ProjectWithRelations> = Proje
   Analyses: z.lazy(() => AnalysisWithRelationsSchema).array(),
   Occurrences: z.lazy(() => OccurrenceWithRelationsSchema).array(),
   Assignments: z.lazy(() => AssignmentWithRelationsSchema).array(),
-  TaxonomicHierarchies: z.lazy(() => TaxonomicHierarchyWithRelationsSchema).array(),
   AlphaDiversities: z.lazy(() => AlphaDiversityWithRelationsSchema).array(),
   AlphaDiversityIndexes: z.lazy(() => AlphaDiversityIndexWithRelationsSchema).array(),
   TaxonomySpotlights: z.lazy(() => TaxonomySpotlightWithRelationsSchema).array(),
@@ -1663,7 +1787,6 @@ export type ProjectOptionalDefaultsRelations = {
   Analyses: AnalysisOptionalDefaultsWithRelations[];
   Occurrences: OccurrenceOptionalDefaultsWithRelations[];
   Assignments: AssignmentOptionalDefaultsWithRelations[];
-  TaxonomicHierarchies: TaxonomicHierarchyOptionalDefaultsWithRelations[];
   AlphaDiversities: AlphaDiversityOptionalDefaultsWithRelations[];
   AlphaDiversityIndexes: AlphaDiversityIndexOptionalDefaultsWithRelations[];
   TaxonomySpotlights: TaxonomySpotlightOptionalDefaultsWithRelations[];
@@ -1681,7 +1804,6 @@ export const ProjectOptionalDefaultsWithRelationsSchema: z.ZodType<ProjectOption
   Analyses: z.lazy(() => AnalysisOptionalDefaultsWithRelationsSchema).array(),
   Occurrences: z.lazy(() => OccurrenceOptionalDefaultsWithRelationsSchema).array(),
   Assignments: z.lazy(() => AssignmentOptionalDefaultsWithRelationsSchema).array(),
-  TaxonomicHierarchies: z.lazy(() => TaxonomicHierarchyOptionalDefaultsWithRelationsSchema).array(),
   AlphaDiversities: z.lazy(() => AlphaDiversityOptionalDefaultsWithRelationsSchema).array(),
   AlphaDiversityIndexes: z.lazy(() => AlphaDiversityIndexOptionalDefaultsWithRelationsSchema).array(),
   TaxonomySpotlights: z.lazy(() => TaxonomySpotlightOptionalDefaultsWithRelationsSchema).array(),
@@ -1697,7 +1819,6 @@ export type ProjectPartialRelations = {
   Analyses?: AnalysisPartialWithRelations[];
   Occurrences?: OccurrencePartialWithRelations[];
   Assignments?: AssignmentPartialWithRelations[];
-  TaxonomicHierarchies?: TaxonomicHierarchyPartialWithRelations[];
   AlphaDiversities?: AlphaDiversityPartialWithRelations[];
   AlphaDiversityIndexes?: AlphaDiversityIndexPartialWithRelations[];
   TaxonomySpotlights?: TaxonomySpotlightPartialWithRelations[];
@@ -1715,7 +1836,6 @@ export const ProjectPartialWithRelationsSchema: z.ZodType<ProjectPartialWithRela
   Analyses: z.lazy(() => AnalysisPartialWithRelationsSchema).array(),
   Occurrences: z.lazy(() => OccurrencePartialWithRelationsSchema).array(),
   Assignments: z.lazy(() => AssignmentPartialWithRelationsSchema).array(),
-  TaxonomicHierarchies: z.lazy(() => TaxonomicHierarchyPartialWithRelationsSchema).array(),
   AlphaDiversities: z.lazy(() => AlphaDiversityPartialWithRelationsSchema).array(),
   AlphaDiversityIndexes: z.lazy(() => AlphaDiversityIndexPartialWithRelationsSchema).array(),
   TaxonomySpotlights: z.lazy(() => TaxonomySpotlightPartialWithRelationsSchema).array(),
@@ -1733,7 +1853,6 @@ export const ProjectOptionalDefaultsWithPartialRelationsSchema: z.ZodType<Projec
   Analyses: z.lazy(() => AnalysisPartialWithRelationsSchema).array(),
   Occurrences: z.lazy(() => OccurrencePartialWithRelationsSchema).array(),
   Assignments: z.lazy(() => AssignmentPartialWithRelationsSchema).array(),
-  TaxonomicHierarchies: z.lazy(() => TaxonomicHierarchyPartialWithRelationsSchema).array(),
   AlphaDiversities: z.lazy(() => AlphaDiversityPartialWithRelationsSchema).array(),
   AlphaDiversityIndexes: z.lazy(() => AlphaDiversityIndexPartialWithRelationsSchema).array(),
   TaxonomySpotlights: z.lazy(() => TaxonomySpotlightPartialWithRelationsSchema).array(),
@@ -1751,7 +1870,6 @@ export const ProjectWithPartialRelationsSchema: z.ZodType<ProjectWithPartialRela
   Analyses: z.lazy(() => AnalysisPartialWithRelationsSchema).array(),
   Occurrences: z.lazy(() => OccurrencePartialWithRelationsSchema).array(),
   Assignments: z.lazy(() => AssignmentPartialWithRelationsSchema).array(),
-  TaxonomicHierarchies: z.lazy(() => TaxonomicHierarchyPartialWithRelationsSchema).array(),
   AlphaDiversities: z.lazy(() => AlphaDiversityPartialWithRelationsSchema).array(),
   AlphaDiversityIndexes: z.lazy(() => AlphaDiversityIndexPartialWithRelationsSchema).array(),
   TaxonomySpotlights: z.lazy(() => TaxonomySpotlightPartialWithRelationsSchema).array(),
@@ -1975,6 +2093,7 @@ export type SampleRelations = {
   Project: ProjectWithRelations;
   Libraries: LibraryWithRelations[];
   Features: FeatureWithRelations[];
+  Taxonomies: TaxonomyWithRelations[];
   TaxonomicHierarchies: TaxonomicHierarchyWithRelations[];
 };
 
@@ -1986,6 +2105,7 @@ export const SampleWithRelationsSchema: z.ZodType<SampleWithRelations> = SampleS
   Project: z.lazy(() => ProjectWithRelationsSchema),
   Libraries: z.lazy(() => LibraryWithRelationsSchema).array(),
   Features: z.lazy(() => FeatureWithRelationsSchema).array(),
+  Taxonomies: z.lazy(() => TaxonomyWithRelationsSchema).array(),
   TaxonomicHierarchies: z.lazy(() => TaxonomicHierarchyWithRelationsSchema).array(),
 }))
 
@@ -1996,6 +2116,7 @@ export type SampleOptionalDefaultsRelations = {
   Project: ProjectOptionalDefaultsWithRelations;
   Libraries: LibraryOptionalDefaultsWithRelations[];
   Features: FeatureOptionalDefaultsWithRelations[];
+  Taxonomies: TaxonomyOptionalDefaultsWithRelations[];
   TaxonomicHierarchies: TaxonomicHierarchyOptionalDefaultsWithRelations[];
 };
 
@@ -2007,6 +2128,7 @@ export const SampleOptionalDefaultsWithRelationsSchema: z.ZodType<SampleOptional
   Project: z.lazy(() => ProjectOptionalDefaultsWithRelationsSchema),
   Libraries: z.lazy(() => LibraryOptionalDefaultsWithRelationsSchema).array(),
   Features: z.lazy(() => FeatureOptionalDefaultsWithRelationsSchema).array(),
+  Taxonomies: z.lazy(() => TaxonomyOptionalDefaultsWithRelationsSchema).array(),
   TaxonomicHierarchies: z.lazy(() => TaxonomicHierarchyOptionalDefaultsWithRelationsSchema).array(),
 }))
 
@@ -2017,6 +2139,7 @@ export type SamplePartialRelations = {
   Project?: ProjectPartialWithRelations;
   Libraries?: LibraryPartialWithRelations[];
   Features?: FeaturePartialWithRelations[];
+  Taxonomies?: TaxonomyPartialWithRelations[];
   TaxonomicHierarchies?: TaxonomicHierarchyPartialWithRelations[];
 };
 
@@ -2028,6 +2151,7 @@ export const SamplePartialWithRelationsSchema: z.ZodType<SamplePartialWithRelati
   Project: z.lazy(() => ProjectPartialWithRelationsSchema),
   Libraries: z.lazy(() => LibraryPartialWithRelationsSchema).array(),
   Features: z.lazy(() => FeaturePartialWithRelationsSchema).array(),
+  Taxonomies: z.lazy(() => TaxonomyPartialWithRelationsSchema).array(),
   TaxonomicHierarchies: z.lazy(() => TaxonomicHierarchyPartialWithRelationsSchema).array(),
 })).partial()
 
@@ -2039,6 +2163,7 @@ export const SampleOptionalDefaultsWithPartialRelationsSchema: z.ZodType<SampleO
   Project: z.lazy(() => ProjectPartialWithRelationsSchema),
   Libraries: z.lazy(() => LibraryPartialWithRelationsSchema).array(),
   Features: z.lazy(() => FeaturePartialWithRelationsSchema).array(),
+  Taxonomies: z.lazy(() => TaxonomyPartialWithRelationsSchema).array(),
   TaxonomicHierarchies: z.lazy(() => TaxonomicHierarchyPartialWithRelationsSchema).array(),
 }).partial())
 
@@ -2050,6 +2175,7 @@ export const SampleWithPartialRelationsSchema: z.ZodType<SampleWithPartialRelati
   Project: z.lazy(() => ProjectPartialWithRelationsSchema),
   Libraries: z.lazy(() => LibraryPartialWithRelationsSchema).array(),
   Features: z.lazy(() => FeaturePartialWithRelationsSchema).array(),
+  Taxonomies: z.lazy(() => TaxonomyPartialWithRelationsSchema).array(),
   TaxonomicHierarchies: z.lazy(() => TaxonomicHierarchyPartialWithRelationsSchema).array(),
 }).partial())
 

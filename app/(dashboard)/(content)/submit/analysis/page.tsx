@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 
 export default async function Analysis() {
 	const tags = await prisma.tag.findMany();
+	const backbones = await prisma.taxonomicBackbone.findMany();
 
 	return (
 		<>
@@ -44,7 +45,7 @@ export default async function Analysis() {
 					</div>
 				</header>
 
-				<AnalysisSubmit tags={tags} />
+				<AnalysisSubmit tags={tags} backbones={backbones} />
 			</div>
 		</>
 	);

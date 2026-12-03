@@ -60,6 +60,7 @@ export default function DeleteTagButton({
 					<div className="mb-2 text-md text-base-content">
 						Are you sure you want to delete the tag <AnalysisTag tag={tag} />?
 					</div>
+
 					{tag.Analyses.length > 0 && (
 						<div className="mb-2">
 							<p className="text-md text-base-content">

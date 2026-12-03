@@ -10,6 +10,7 @@ import type { TaxonomicHierarchyModel } from "@/app/generated/prisma/models";
 const commonNameCache = new Map<string, string | null>();
 const COMMON_NAME_CACHE_VERSION = "en-v2";
 
+//TODO: show refDb
 export default function HierGridItem({
 	item,
 	showCommonName = true
@@ -45,8 +46,7 @@ export default function HierGridItem({
 		<Link
 			href={exploreUrl({
 				table: "taxonomicHierarchy",
-				project_id: item.project_id,
-				analysis_run_name: item.analysis_run_name,
+				refDb: item.refDb,
 				taxonomy: item.taxonomy
 			})}
 			key={item.taxonomy}

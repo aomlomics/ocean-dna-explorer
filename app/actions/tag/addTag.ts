@@ -1,6 +1,6 @@
 "use server";
 
-import type { TagModel } from "@/app/generated/prisma/models/Tag";
+import type { TagCreateWithoutAnalysesInput } from "@/app/generated/prisma/models/Tag";
 import { prisma } from "@/app/helpers/prisma";
 import { handlePrismaError } from "@/app/helpers/queries";
 import { TagOptionalDefaultsSchema } from "@/prisma/generated/zod";
@@ -8,7 +8,7 @@ import type { NetworkPacket } from "@/types/globals";
 import { GLOBAL_SERVER_ERROR, RolePermissions } from "@/types/objects";
 import { auth } from "@clerk/nextjs/server";
 
-export default async function addTagAction(tag: Omit<TagModel, "id">): Promise<NetworkPacket> {
+export default async function addTagAction(tag: TagCreateWithoutAnalysesInput): Promise<NetworkPacket> {
 	try {
 		const { userId, sessionClaims } = await auth();
 		const role = sessionClaims?.metadata?.role;

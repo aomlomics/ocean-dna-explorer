@@ -1,7 +1,6 @@
 import * as PrismaZodTypes from "./prisma/generated/zod";
 import type { ZodEnum, ZodObject, ZodType } from "zod";
 import type { Prisma } from "./app/generated/prisma/browser";
-import { TaxonomicRanks } from "./types/objects";
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -70,7 +69,7 @@ const TableMetadata = {
 	sample: {
 		plural: "Samples",
 		description:
-			"Environmental material samples, such as water or soil, collected for analysis with metadata on collection, environmental conditions, storage, and processing methods.",
+			"Environmental material samples, such as water or soil, collected for Analysis with metadata on collection, environmental conditions, storage, and processing methods.",
 		schema: PrismaZodTypes.SampleSchema,
 		enumSchema: PrismaZodTypes.SampleScalarFieldEnumSchema,
 		relationsSchema: PrismaZodTypes.SampleWithRelationsSchema,
@@ -100,7 +99,7 @@ const TableMetadata = {
 	assay: {
 		plural: "Assays",
 		description:
-			"Molecular targets, primer sequences, primer references, and expected amplicon sizes for specific molecular analyses.",
+			"Molecular targets, primer sequences, primer references, and expected amplicon sizes for specific molecular Analyses.",
 		schema: PrismaZodTypes.AssaySchema,
 		enumSchema: PrismaZodTypes.AssayScalarFieldEnumSchema,
 		relationsSchema: PrismaZodTypes.AssayWithRelationsSchema,
@@ -117,7 +116,7 @@ const TableMetadata = {
 	assayPrep: {
 		plural: "AssayPreps",
 		description:
-			"Protocol-specific details describing the laboratory procedures used to perform an assay, such as the chemicals, instruments, and conditions employed for sample processing and sequencing.",
+			"Protocol-specific details describing the laboratory procedures used to perform an Assay, such as the chemicals, instruments, and conditions employed for Sample processing and sequencing.",
 		schema: PrismaZodTypes.AssayPrepSchema,
 		enumSchema: PrismaZodTypes.AssayPrepScalarFieldEnumSchema,
 		relationsSchema: PrismaZodTypes.AssayPrepWithRelationsSchema,
@@ -171,27 +170,17 @@ const TableMetadata = {
 		enumSchema: PrismaZodTypes.AnalysisScalarFieldEnumSchema,
 		relationsSchema: PrismaZodTypes.AnalysisWithRelationsSchema,
 		titleField: ["project_id", "analysis_run_name"],
-		subFields: ["assay_name", "Features", "Taxonomies", "trusted"]
+		subFields: ["assay_name", "Assignments", "TaxonomicHierarchies", "trusted"]
 	},
 	occurrence: {
 		plural: "Occurrences",
 		description:
-			"Individual detection records linking samples to specific Features (DNA sequences), including their quantified abundance as determined by the analysis of sequencing data.",
+			"Individual detection records linking samples to specific Features (DNA sequences), including their quantified abundance as determined by the Analysis of sequencing data.",
 		schema: PrismaZodTypes.OccurrenceSchema,
 		enumSchema: PrismaZodTypes.OccurrenceScalarFieldEnumSchema,
 		relationsSchema: PrismaZodTypes.OccurrenceWithRelationsSchema,
 		titleField: ["project_id", "analysis_run_name", "lib_id", "featureid"],
 		subFields: ["Analysis", "Library", "organismQuantity"]
-	},
-	feature: {
-		plural: "Features",
-		description:
-			"Unique DNA sequences (e.g., ASVs) found in samples, typically representing distinct organisms, with their taxonomic classifications.",
-		schema: PrismaZodTypes.FeatureSchema,
-		enumSchema: PrismaZodTypes.FeatureScalarFieldEnumSchema,
-		relationsSchema: PrismaZodTypes.FeatureWithRelationsSchema,
-		titleField: "featureid",
-		subFields: ["Analyses", "dna_sequence", "sequenceLength_ODE"]
 	},
 	assignment: {
 		plural: "Assignments",
@@ -201,7 +190,17 @@ const TableMetadata = {
 		enumSchema: PrismaZodTypes.AssignmentScalarFieldEnumSchema,
 		relationsSchema: PrismaZodTypes.AssignmentWithRelationsSchema,
 		titleField: ["project_id", "analysis_run_name", "featureid"],
-		subFields: ["Analysis", "TaxonomicHierarchy", "Confidence"]
+		subFields: ["Analysis", "taxonomy", "Confidence"]
+	},
+	feature: {
+		plural: "Features",
+		description:
+			"Unique DNA sequences (e.g., ASVs) found in Samples, typically representing distinct organisms, with their taxonomic classifications.",
+		schema: PrismaZodTypes.FeatureSchema,
+		enumSchema: PrismaZodTypes.FeatureScalarFieldEnumSchema,
+		relationsSchema: PrismaZodTypes.FeatureWithRelationsSchema,
+		titleField: "featureid",
+		subFields: ["Samples", "dna_sequence", "sequenceLength_ODE"]
 	},
 	taxonomy: {
 		plural: "Taxonomies",
@@ -210,16 +209,25 @@ const TableMetadata = {
 		enumSchema: PrismaZodTypes.TaxonomyScalarFieldEnumSchema,
 		relationsSchema: PrismaZodTypes.TaxonomyWithRelationsSchema,
 		titleField: "taxonomy",
-		subFields: ["Assignments", "TaxonomicHierarchies"]
+		subFields: ["Samples", "TaxonomicHierarchies"]
 	},
 	taxonomicHierarchy: {
 		plural: "TaxonomicHierarchies",
-		description: "The way an individual Analysis has classified a taxonomy into the hierarchical ranks.",
+		description: "The way an individual Analysis has classified a Taxonomy into the hierarchical ranks.",
 		schema: PrismaZodTypes.TaxonomicHierarchySchema,
 		enumSchema: PrismaZodTypes.TaxonomicHierarchyScalarFieldEnumSchema,
 		relationsSchema: PrismaZodTypes.TaxonomicHierarchyWithRelationsSchema,
-		titleField: ["project_id", "analysis_run_name", "taxonomy"],
-		subFields: ["Analysis", "Samples", ...TaxonomicRanks]
+		titleField: ["refDb", "taxonomy"],
+		subFields: ["Analyses", "Samples"]
+	},
+	// non-data tables
+	taxonomicBackbone: {
+		plural: "TaxonomicBackbones",
+		description: "",
+		schema: PrismaZodTypes.TaxonomicBackboneSchema,
+		enumSchema: PrismaZodTypes.TaxonomicBackboneScalarFieldEnumSchema,
+		relationsSchema: PrismaZodTypes.TaxonomicBackboneWithRelationsSchema,
+		titleField: "refDb"
 	},
 	taxonomySpotlight: {
 		plural: "TaxonomySpotlights",
@@ -290,6 +298,7 @@ const TableMetadata = {
 
 const TableNames = Object.keys(TableMetadata) as Readonly<Uncapitalize<ModelName>[]>;
 const NonDataTableNames = [
+	"taxonomicBackbone",
 	"taxonomySpotlight",
 	"tag",
 	"alphaDiversity",
@@ -351,14 +360,17 @@ for (const table of TableNames) {
 
 const pathPriorities = {
 	Project: {
-		default: ["TaxonomicHierarchy"]
+		default: ["Analysis"]
 	},
 	Analysis: {
 		default: ["TaxonomicHierarchy"],
 		Sample: ["Library"]
 	},
 	Taxonomy: {
-		default: ["TaxonomicHierarchy"]
+		default: ["Analysis", "TaxonomicHierarchy"]
+	},
+	TaxonomicHierarchy: {
+		default: ["Analysis"]
 	},
 	AlphaDiversityIndex: {
 		default: ["AlphaDiversity"]
@@ -395,6 +407,12 @@ function getRelationPath(start: Uncapitalize<ModelName>, target: Uncapitalize<Mo
 			//Project
 			(curr !== "Project" || //base case
 				path.length === 1) && //starting at Project
+			//Feature
+			(curr !== "Feature" || //base case
+				path.length === 1) && //starting at Feature
+			//TaxonomicBackbone
+			(curr !== "TaxonomicBackbone" || //base case
+				path.length === 1) && //starting at TaxonomicBackbone
 			//TaxonomySpotlight
 			(curr !== "TaxonomySpotlight" || //base case
 				path.length === 1) //starting at TaxonomySpotlight
@@ -406,8 +424,7 @@ function getRelationPath(start: Uncapitalize<ModelName>, target: Uncapitalize<Mo
 					const aIndex = prio.indexOf(a.table);
 					const bIndex = prio.indexOf(b.table);
 
-					// Relations explicitly mentioned in the priority list
-					// come before relations that aren't.
+					//relations explicitly mentioned in the priority list come first
 					if (aIndex !== -1 || bIndex !== -1) {
 						if (aIndex === -1) return 1;
 						if (bIndex === -1) return -1;
@@ -438,20 +455,23 @@ function getRelationPath(start: Uncapitalize<ModelName>, target: Uncapitalize<Mo
 						rel.table === "Project" || //Analysis to Project
 						rel.table === "Assay" || //Analysis to Assay
 						rel.table === "Tag" || //Analysis to Tag
+						rel.table === "TaxonomicBackbone" || //Analysis to TaxonomicBackbone
 						path[0] === "Project" || //starting at Project to Analysis
 						path[0] === "Assay" || //starting at Assay to Analysis
-						path[0] === "Tag") && //starting at Tag to Analysis
-					//Feature
-					(curr !== "Feature" || //base case
-						path.length === 1) && //starting at Feature
+						path[0] === "Tag" || //starting at Tag to Analysis
+						path[0] === "TaxonomicBackbone") && //starting at TaxonomicBackbone to Analysis
 					//Taxonomy
 					(curr !== "Taxonomy" || //base case
 						path.length === 1 || //starting at Taxonomy
 						rel.table === "TaxonomySpotlight" || //Taxonomy to TaxonomySpotlight
 						path[0] === "TaxonomySpotlight") && //starting at TaxonomySpotlight to Taxonomy
+					//TaxonomicHierarchy
 					(curr !== "TaxonomicHierarchy" || //base case
-						rel.table !== "Sample" || //disallow TaxonomicHierarchy to Sample
-						capsTarget === "Sample") //unless ending at Sample
+						path.length === 1 || //starting at TaxonomicHierarchy
+						rel.table === "Taxonomy" || //TaxonomicHierarchy to Taxonomy
+						rel.table === "TaxonomicBackbone" || //TaxonomicHierarchy to TaxonomicBackbone
+						path[0] === "Taxonomy" || //starting at Taxonomy to TaxonomicHierarchy
+						path[0] === "TaxonomicBackbone") //starting at TaxonomicBackbone to TaxonomicHierarchy
 				) {
 					queue.push([rel.table, path]);
 				}
