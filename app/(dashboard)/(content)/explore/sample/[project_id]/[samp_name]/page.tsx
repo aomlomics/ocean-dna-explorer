@@ -7,14 +7,10 @@ import { exploreUrl } from "@/app/helpers/utils";
 import TaxonomyDonutChart from "@/app/components/charts/TaxonomyDonutChart";
 import StatCard from "@/app/components/explore/StatCard";
 import DropdownCard from "@/app/components/explore/DropdownCard";
-import {
-	SampleIcon,
-	OccurrenceIcon,
-	AnalysisIcon,
-	AssayIcon,
-	TaxonomyIcon,
-	LocationIcon
-} from "@/app/components/icons";
+import { SampleIcon, OccurrenceIcon, AnalysisIcon, AssayIcon, TaxonomyIcon } from "@/app/components/icons";
+import SampleHeaderMeta, { SampleCategoryBadge } from "@/app/components/explore/sample/SampleIdentity";
+import SampleLocationCard from "@/app/components/explore/sample/SampleLocationCard";
+import SampleEnvironmentCard from "@/app/components/explore/sample/SampleEnvironmentCard";
 import type { AnalysisModel, AssayModel } from "@/app/generated/prisma/models";
 import AssaysCard from "@/app/components/assay/AssaysCard";
 import TitleHoverTooltip from "@/app/components/explore/TitleHoverTooltip";
@@ -145,13 +141,15 @@ export default async function Samp_name({ params }: { params: Promise<{ project_
 			</div>
 
 			<header>
-				<div className="flex items-center mb-2 flex-col gap-1 lg:flex-row lg:gap-5">
+				<div className="mb-2 flex flex-wrap items-center gap-3 lg:gap-4">
 					<TitleHoverTooltip tooltip={TableMetadata.sample.description}>
 						<h1 className="flex items-center gap-2 text-4xl font-semibold text-primary">
 							<SampleIcon className="size-8! shrink-0" />
 							<span className="min-w-0 wrap-anywhere">{samp_name}</span>
 						</h1>
 					</TitleHoverTooltip>
+
+					<SampleCategoryBadge samp_category={sample.samp_category} />
 
 					{showTrustedWarning ? <UntrustedInTrustedMode /> : <></>}
 				</div>
@@ -163,74 +161,79 @@ export default async function Samp_name({ params }: { params: Promise<{ project_
 					</Link>{" "}
 					project
 				</p>
+
+				<SampleHeaderMeta
+					neg_cont_type={sample.neg_cont_type}
+					pos_cont_type={sample.pos_cont_type}
+					eventDate={sample.eventDate}
+					eventDateEnd={sample.eventDate_End_ODE}
+					expedition_id={sample.expedition_id}
+					project_id={project_id}
+				/>
 			</header>
 
-			<div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8">
-				{/* Left column - Map and Assays */}
-				<div className="space-y-8">
-					<MapComponent locations={[sample]} className="aspect-square" />
+			<div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-3">
+				<MapComponent locations={[sample]} className="aspect-auto! h-full min-h-96 w-full rounded-xl lg:col-span-2" />
+				<SampleLocationCard
+					geo_loc_name={sample.geo_loc_name}
+					env_broad_scale={sample.env_broad_scale}
+					env_local_scale={sample.env_local_scale}
+					env_medium={sample.env_medium}
+					decimalLatitude={sample.decimalLatitude}
+					decimalLongitude={sample.decimalLongitude}
+				/>
+			</div>
 
-					{/* Assays Section */}
-					<AssaysCard
-						id="assays-section"
-						title="Assays used on this Sample"
-						assays={uniqueAssays}
-						className="target:animate-flash"
-					/>
-				</div>
+			<div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+				<StatCard
+					title="Occurrences"
+					value={Libraries.reduce((count, lib) => count + lib._count.Occurrences, 0)}
+					icon={<OccurrenceIcon />}
+					link={`/search?table=occurrence&advanced=[["sample","samp_name","equals","${samp_name}"]]`}
+					layout="horizontal"
+					tooltip="View as Search"
+				/>
 
-				{/* Right column - Stats and Information */}
-				<div className="lg:col-span-2 space-y-8">
-					{/* Stats Grid */}
-					<div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-						<StatCard
-							title="Occurrences"
-							value={Libraries.reduce((count, lib) => count + lib._count.Occurrences, 0)}
-							icon={<OccurrenceIcon />}
-							link={`/search?table=occurrence&advanced=[["sample","samp_name","equals","${samp_name}"]]`}
-							layout="horizontal"
-							tooltip="View as Search"
-						/>
+				<DropdownCard
+					table="analysis"
+					icon={<AnalysisIcon />}
+					items={Array.from(uniqueAnalyses).reduce(
+						(acc, analysis_run_name) => [...acc, { project_id, analysis_run_name }],
+						[] as {
+							project_id: AnalysisModel["project_id"];
+							analysis_run_name: AnalysisModel["analysis_run_name"];
+						}[]
+					)}
+				/>
 
-						<DropdownCard
-							table="analysis"
-							icon={<AnalysisIcon />}
-							items={Array.from(uniqueAnalyses).reduce(
-								(acc, analysis_run_name) => [...acc, { project_id, analysis_run_name }],
-								[] as {
-									project_id: AnalysisModel["project_id"];
-									analysis_run_name: AnalysisModel["analysis_run_name"];
-								}[]
-							)}
-						/>
+				<DropdownCard table="assay" items={uniqueAssays.map((a) => a.assay_name)} icon={<AssayIcon />} />
 
-						<DropdownCard table="assay" items={uniqueAssays.map((a) => a.assay_name)} icon={<AssayIcon />} />
+				<StatCard
+					title="Taxonomies"
+					value={Taxonomies.length}
+					icon={<TaxonomyIcon />}
+					link={`/search?table=taxonomy&advanced=[["sample","samp_name","equals","${samp_name}"]]`}
+					layout="horizontal"
+					tooltip="View as Search"
+				/>
+			</div>
 
-						<StatCard
-							title="Taxonomies"
-							value={Taxonomies.length}
-							icon={<TaxonomyIcon />}
-							link={`/search?table=taxonomy&advanced=[["sample","samp_name","equals","${samp_name}"]]`}
-							layout="horizontal"
-							tooltip="View as Search"
-						/>
-						<StatCard
-							title="Location"
-							latitude={sample.decimalLatitude}
-							longitude={sample.decimalLongitude}
-							icon={<LocationIcon />}
-						/>
-						<div className="bg-base-200 p-4 rounded-lg"></div>
-					</div>
+			<SampleEnvironmentCard sample={justSample} />
 
-					{/* Sample Information */}
-					<div className="bg-base-200 rounded-xl p-6">
-						<h2 className="text-xl font-medium text-base-content/90 mb-4">Sample Information</h2>
-						<div className="h-75 overflow-y-auto">
-							<DataDisplay table="sample" data={justSample} omit={["project_id", "analysis_run_name", "assay_name"]} />
-						</div>
+			<div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
+				<div className="rounded-xl bg-base-200 p-6 lg:col-span-2">
+					<h2 className="mb-4 text-base font-semibold text-base-content/80 sm:text-lg">Sample Information</h2>
+					<div className="max-h-110 overflow-y-auto">
+						<DataDisplay table="sample" data={justSample} omit={["project_id", "analysis_run_name", "assay_name"]} />
 					</div>
 				</div>
+
+				<AssaysCard
+					id="assays-section"
+					title="Assays used on this Sample"
+					assays={uniqueAssays}
+					className="target:animate-flash"
+				/>
 			</div>
 
 			{/* Taxonomy Relative Abundance Chart */}
