@@ -211,6 +211,20 @@ async function doSubmit(
 
 		await occurrencesChannel.stream.message("All checks successful.", 80);
 
+		const connectLibs = libIds.map((lib_id) => ({
+			project_id_lib_id: { project_id: analysis.project_id, lib_id }
+		}));
+		const hierarchies = Object.values(hierarchyByTaxonomy);
+		const connectHiers = hierarchies.map((hier) => ({
+			where: {
+				refDb_taxonomy: {
+					refDb,
+					taxonomy: hier.taxonomy
+				}
+			},
+			create: hier
+		}));
+
 		//check if any libraries have another trusted analysis with shared features
 		const trustedWithSharedFeatures = new Set(dbOccs.map((occ) => occ.analysis_run_name));
 
@@ -251,9 +265,6 @@ async function doSubmit(
 				});
 
 				//connect libraries in chunks
-				const connectLibs = libIds.map((lib_id) => ({
-					project_id_lib_id: { project_id: analysis.project_id, lib_id }
-				}));
 				for (let i = 0; i < connectLibs.length; i += PRISMA_PARAM_LIMIT / 2) {
 					await tx.analysis.update({
 						where: {
@@ -274,10 +285,22 @@ async function doSubmit(
 
 				await connectTaxaToSamples(tx, analysis.project_id, taxaByLibId);
 
-				await tx.taxonomicHierarchy.createMany({
-					data: Object.values(hierarchyByTaxonomy),
-					skipDuplicates: true
-				});
+				//connect hierarchies in chunks
+				for (let i = 0; i < connectHiers.length; i += PRISMA_PARAM_LIMIT / 2) {
+					await tx.analysis.update({
+						where: {
+							project_id_analysis_run_name: {
+								project_id: analysis.project_id,
+								analysis_run_name: analysis.analysis_run_name
+							}
+						},
+						data: {
+							TaxonomicHierarchies: {
+								connectOrCreate: connectHiers.slice(i, i + PRISMA_PARAM_LIMIT / 2)
+							}
+						}
+					});
+				}
 
 				await connectHierarchiesToSamples(tx, analysis.project_id, refDb, taxaByLibId);
 

@@ -50,76 +50,81 @@ export default async function analysisDeleteAction(
 	const analysis_run_name = parsed.data.analysis_run_name;
 
 	try {
-		const analysis = await prisma.$transaction(async (tx) => {
-			const analysis = await prisma.analysis.findUnique({
-				where: {
-					project_id_analysis_run_name: {
-						project_id,
-						analysis_run_name
-					}
-				},
-				select: {
-					refDb: true,
-					editHistory: true,
-					analysisMetadataFileUrl_ODE: true,
-					asvFileUrl_ODE: true,
-					occurrenceFileUrl_ODE: true,
-					Project: {
-						select: {
-							userIds: true
+		const analysis = await prisma.$transaction(
+			async (tx) => {
+				const analysis = await prisma.analysis.findUnique({
+					where: {
+						project_id_analysis_run_name: {
+							project_id,
+							analysis_run_name
+						}
+					},
+					select: {
+						refDb: true,
+						editHistory: true,
+						analysisMetadataFileUrl_ODE: true,
+						asvFileUrl_ODE: true,
+						occurrenceFileUrl_ODE: true,
+						Project: {
+							select: {
+								userIds: true
+							}
 						}
 					}
-				}
-			});
+				});
 
-			if (!analysis) {
-				throw new AppError(
-					`No Analysis with project_id of "${project_id}" and analysis_run_name of "${analysis_run_name}" found.`
+				if (!analysis) {
+					throw new AppError(
+						`No Analysis with project_id of "${project_id}" and analysis_run_name of "${analysis_run_name}" found.`
+					);
+				} else if (!analysis.Project.userIds.includes(userId) || !RolePermissions[role].includes("manageUsers")) {
+					throw new AppError("Unauthorized action.");
+				}
+				const occurrences = await tx.occurrence.findMany({
+					where: {
+						project_id,
+						analysis_run_name
+					},
+					select: {
+						lib_id: true,
+						featureid: true,
+						Assignment: {
+							select: {
+								taxonomy: true
+							}
+						}
+					}
+				});
+
+				//map removed lib_id -> taxonomy relationships
+				const removedTaxaByLibId = occurrences.reduce(
+					(acc, occ) => {
+						(acc[occ.lib_id] ??= new Set()).add(occ.Assignment.taxonomy);
+						return acc;
+					},
+					{} as Record<OccurrenceModel["lib_id"], Set<AssignmentModel["taxonomy"]>>
 				);
-			} else if (!analysis.Project.userIds.includes(userId) || !RolePermissions[role].includes("manageUsers")) {
-				throw new AppError("Unauthorized action.");
-			}
-			const occurrences = await tx.occurrence.findMany({
-				where: {
-					project_id,
-					analysis_run_name
-				},
-				select: {
-					lib_id: true,
-					featureid: true,
-					Assignment: {
-						select: {
-							taxonomy: true
+
+				await tx.analysis.delete({
+					where: {
+						project_id_analysis_run_name: {
+							project_id,
+							analysis_run_name
 						}
 					}
-				}
-			});
+				});
 
-			//map removed lib_id -> taxonomy relationships
-			const removedTaxaByLibId = occurrences.reduce(
-				(acc, occ) => {
-					(acc[occ.lib_id] ??= new Set()).add(occ.Assignment.taxonomy);
-					return acc;
-				},
-				{} as Record<OccurrenceModel["lib_id"], Set<AssignmentModel["taxonomy"]>>
-			);
+				//remove Sample relationships that don't exist in any analyses
+				await disconnectFeatsFromSamples(tx, project_id, occurrences);
+				await disconnectTaxaFromSamples(tx, project_id, removedTaxaByLibId);
+				await disconnectHierarchiesFromSamples(tx, project_id, analysis.refDb, removedTaxaByLibId);
 
-			await tx.analysis.delete({
-				where: {
-					project_id_analysis_run_name: {
-						project_id,
-						analysis_run_name
-					}
-				}
-			});
-
-			//remove Sample relationships that don't exist in any analyses
-			await disconnectFeatsFromSamples(tx, project_id, occurrences);
-			await disconnectTaxaFromSamples(tx, project_id, removedTaxaByLibId);
-			await disconnectHierarchiesFromSamples(tx, project_id, analysis.refDb, removedTaxaByLibId);
-
-			return analysis;
-		});
+				return analysis;
+			},
+			{
+				timeout: 0.5 * 60 * 1000
+			}
+		);
 
 		await del([
 			analysis.analysisMetadataFileUrl_ODE,

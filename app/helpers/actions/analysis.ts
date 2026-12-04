@@ -229,6 +229,13 @@ export async function parseAssignmentsFile({
 
 				delete parsedFeature.data.id;
 
+				if (md5(parsedFeature.data.dna_sequence) !== parsedFeature.data.featureid) {
+					await channel.stream.error(
+						`Feature with featureid of "${parsedFeature.data.featureid}" does not match the MD5 hash of the sequence.`
+					);
+					return;
+				}
+
 				features.push(parsedFeature.data);
 
 				//parse taxonomy

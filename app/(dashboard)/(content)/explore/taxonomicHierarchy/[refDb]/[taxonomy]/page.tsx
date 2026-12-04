@@ -3,6 +3,7 @@ import TitleHoverTooltip from "@/app/components/explore/TitleHoverTooltip";
 import { prisma, trustedPrisma } from "@/app/helpers/prisma";
 import { decodeRouteParams, exploreUrl } from "@/app/helpers/utils";
 import type { TaxonomicRank } from "@/types/globals";
+import { TaxonomicRanks } from "@/types/objects";
 import TableMetadata from "@/types/tableMetadata";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -19,39 +20,21 @@ export async function generateMetadata({
 }): Promise<Metadata> {
 	const { refDb, taxonomy } = await decodeRouteParams(params);
 
-	const result = await prisma.$transaction(async (tx) => {
-		const backbone = await prisma.taxonomicBackbone.findUnique({
-			where: {
-				refDb
-			},
-			select: {
-				rankOrder: true
+	const hierarchy = await prisma.taxonomicHierarchy.findUnique({
+		where: {
+			refDb_taxonomy: {
+				refDb,
+				taxonomy
 			}
-		});
-
-		if (backbone) {
-			const hierarchy = await prisma.taxonomicHierarchy.findUnique({
-				where: {
-					refDb_taxonomy: {
-						refDb,
-						taxonomy
-					}
-				},
-				select: {
-					refDb: true,
-					...backbone.rankOrder.reduce((acc, rank) => ({ ...acc, [rank]: true }), {} as Record<TaxonomicRank, true>)
-				}
-			});
-
-			if (hierarchy) {
-				return { backbone, hierarchy };
-			}
+		},
+		select: {
+			refDb: true,
+			...TaxonomicRanks.reduce((acc, rank) => ({ ...acc, [rank]: true }), {} as Record<TaxonomicRank, true>)
 		}
 	});
 
-	if (result) {
-		const mostSpecificRank =
-			result.backbone.rankOrder.find((rank) => result.hierarchy[rank as TaxonomicRank]) || "taxonomy";
+	if (hierarchy) {
+		const mostSpecificRank = TaxonomicRanks.find((rank) => hierarchy[rank as TaxonomicRank]) || "taxonomy";
 
 		return {
 			title: `TODO: fill this in similarly to taxonomy, except include information about the refDb | ${TableMetadata.taxonomicHierarchy.plural}`

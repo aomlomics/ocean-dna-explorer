@@ -72,9 +72,13 @@ export default async function MySubmissionsProject({ params }: { params: Promise
 		}),
 		prisma.taxonomy.findMany({
 			where: {
-				Analyses: {
+				TaxonomicHierarchies: {
 					some: {
-						project_id
+						Analyses: {
+							some: {
+								project_id
+							}
+						}
 					}
 				},
 				TaxonomySpotlights: {
@@ -95,9 +99,13 @@ export default async function MySubmissionsProject({ params }: { params: Promise
 					not: project_id
 				},
 				Taxonomy: {
-					Analyses: {
+					TaxonomicHierarchies: {
 						some: {
-							project_id
+							Analyses: {
+								some: {
+									project_id
+								}
+							}
 						}
 					}
 				}

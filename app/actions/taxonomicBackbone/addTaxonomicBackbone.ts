@@ -5,7 +5,7 @@ import { prisma } from "@/app/helpers/prisma";
 import { handlePrismaError } from "@/app/helpers/queries";
 import { TaxonomicBackboneOptionalDefaultsSchema } from "@/prisma/generated/zod";
 import type { NetworkPacket } from "@/types/globals";
-import { GLOBAL_SERVER_ERROR, RolePermissions } from "@/types/objects";
+import { GLOBAL_SERVER_ERROR, RolePermissions, TaxonomicRanks } from "@/types/objects";
 import { auth } from "@clerk/nextjs/server";
 
 export default async function addTaxonomicBackboneAction(
@@ -24,6 +24,12 @@ export default async function addTaxonomicBackboneAction(
 		}
 
 		const parsedBackbone = TaxonomicBackboneOptionalDefaultsSchema.parse(backbone);
+
+		for (const rank of parsedBackbone.rankOrder) {
+			if (!TaxonomicRanks.find((r) => r === rank)) {
+				return { statusMessage: "error", error: `Invalid rank in rankOder: ${rank}.` };
+			}
+		}
 
 		await prisma.taxonomicBackbone.create({
 			data: parsedBackbone

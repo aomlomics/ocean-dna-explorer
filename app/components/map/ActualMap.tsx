@@ -222,16 +222,20 @@ export default function ActualMap({
 								: mapRef.current?.fitBounds(defaultMapProps.bounds)
 						}
 					/>
-					<NoLocationPointsControl
-						noLocationPoints={noLocationPoints}
-						table={table}
-						id={id}
-						legendInfo={legendInfo}
-						userDefinedOptions={userDefinedOptions}
-						mapRef={mapRef}
-						where={where}
-						disableSearch={disableSearch}
-					/>
+					{noLocationPoints.length ? (
+						<NoLocationPointsControl
+							noLocationPoints={noLocationPoints}
+							table={table}
+							id={id}
+							legendInfo={legendInfo}
+							userDefinedOptions={userDefinedOptions}
+							mapRef={mapRef}
+							where={where}
+							disableSearch={disableSearch}
+						/>
+					) : (
+						<></>
+					)}
 				</div>
 				<div className="leaflet-top leaflet-right pt-37">
 					{pointsInside.length ? (

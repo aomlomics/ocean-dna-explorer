@@ -1,5 +1,5 @@
 import TableMetadata from "@/types/tableMetadata";
-import { exploreUrl, sortHierarchiesByRanks } from "@/app/helpers/utils";
+import { exploreUrl } from "@/app/helpers/utils";
 import { prisma, trustedPrisma } from "@/app/helpers/prisma";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -153,7 +153,15 @@ export default async function Featureid({
 			include: {
 				Assignments: {
 					select: {
-						TaxonomicHierarchy: true
+						TaxonomicHierarchy: {
+							include: {
+								_count: {
+									select: {
+										Analyses: true
+									}
+								}
+							}
+						}
 					}
 				},
 				_count: {
@@ -182,8 +190,6 @@ export default async function Featureid({
 		})
 	]);
 	const feature = dbFeature!;
-
-	const hierCounts = sortHierarchiesByRanks(feature.Assignments.map((a) => a.TaxonomicHierarchy));
 
 	//assays
 	const uniqueAssays = assignmentAssays.reduce(
@@ -300,44 +306,46 @@ export default async function Featureid({
 								<DashCardInfoButton info={taxonomyCardInfo} />
 							</div>
 
-							{hierCounts.length > 0 ? (
+							{feature.Assignments.length ? (
 								<div className="divide-y divide-base-content/10">
-									{hierCounts.slice(0, 5).map(({ hierarchy, analyses }) => (
-										<Link
-											key={hierarchy.taxonomy}
-											href={exploreUrl({ table: "taxonomy", taxonomy: hierarchy.taxonomy })}
-											className="flex items-center gap-4 p-4 hover:bg-base-300/30 cursor-pointer transition-colors duration-150 group"
-										>
-											<div className="w-16 h-16 shrink-0 rounded-lg bg-linear-to-br from-base-200 to-base-300 group-hover:from-base-300 group-hover:to-base-200 flex items-center justify-center shadow-sm overflow-hidden transition-colors duration-150">
-												<div className="relative w-12 h-12 flex items-center justify-center">
-													<PhyloPic taxonomy={hierarchy} />
-												</div>
-											</div>
-
-											<div className="flex-1 min-w-0">
-												<h3 className="font-medium text-lg text-base-content leading-snug break-all">
-													{hierarchy.species ?? hierarchy.genus ?? hierarchy.taxonomy} ({analyses.length} Assignment
-													{analyses.length === 1 ? "" : "s"})
-												</h3>
-												<p className="text-xs text-base-content/60 break-all leading-snug">{hierarchy.taxonomy}</p>
-											</div>
-
-											<svg
-												className="w-4 h-4 text-base-content/45 group-hover:text-base-content/75 transition-colors duration-150 shrink-0"
-												fill="none"
-												viewBox="0 0 24 24"
-												stroke="currentColor"
-												strokeWidth={2}
+									{feature.Assignments.map((a) => a.TaxonomicHierarchy)
+										.sort((a, b) => b._count.Analyses - a._count.Analyses)
+										.slice(0, 5)
+										.map((hierarchy) => (
+											<Link
+												key={hierarchy.taxonomy}
+												href={exploreUrl({ table: "taxonomy", taxonomy: hierarchy.taxonomy })}
+												className="flex items-center gap-4 p-4 hover:bg-base-300/30 cursor-pointer transition-colors duration-150 group"
 											>
-												<path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-											</svg>
-										</Link>
-									))}
+												<div className="w-16 h-16 shrink-0 rounded-lg bg-linear-to-br from-base-200 to-base-300 group-hover:from-base-300 group-hover:to-base-200 flex items-center justify-center shadow-sm overflow-hidden transition-colors duration-150">
+													<div className="relative w-12 h-12 flex items-center justify-center">
+														<PhyloPic taxonomy={hierarchy} />
+													</div>
+												</div>
+
+												<div className="flex-1 min-w-0">
+													<h3 className="font-medium text-lg text-base-content leading-snug break-all">
+														{hierarchy.species ?? hierarchy.genus ?? hierarchy.taxonomy} ({hierarchy._count.Analyses}{" "}
+														Assignment
+														{hierarchy._count.Analyses === 1 ? "" : "s"})
+													</h3>
+													<p className="text-xs text-base-content/60 break-all leading-snug">{hierarchy.taxonomy}</p>
+												</div>
+
+												<svg
+													className="w-4 h-4 text-base-content/45 group-hover:text-base-content/75 transition-colors duration-150 shrink-0"
+													fill="none"
+													viewBox="0 0 24 24"
+													stroke="currentColor"
+													strokeWidth={2}
+												>
+													<path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+												</svg>
+											</Link>
+										))}
 								</div>
 							) : (
-								<p className="text-sm text-base-content/70">
-									No taxonomy assignments are available for this feature yet.
-								</p>
+								<p className="text-sm text-base-content/70">No taxonomy assignments are available for this feature.</p>
 							)}
 						</div>
 
