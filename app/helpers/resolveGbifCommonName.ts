@@ -1,29 +1,14 @@
 import { limitGbif } from "@/app/helpers/limitedFetch";
+import type { AnalysisModel, TaxonomicHierarchyModel, TaxonomyModel } from "../generated/prisma/models";
 import { RanksBySpecificity } from "@/types/objects";
-import type { TaxonomicHierarchyModel, TaxonomyModel } from "../generated/prisma/models";
 
-type Item = (TaxonomyModel & { TaxonomicHierarchies: TaxonomicHierarchyModel[] }) | TaxonomicHierarchyModel;
-
-export function getBestRank(
-	item: Item
-): { rank: (typeof RanksBySpecificity)[number]; label: string; value: string } | null {
-	for (const rank of RanksBySpecificity) {
-		const value = item[rank]?.toString().trim();
-		if (value) {
-			return {
-				rank,
-				label: rank.charAt(0).toUpperCase() + rank.slice(1),
-				value: value.replace(/_/g, " ")
-			};
-		}
-	}
-	return null;
-}
-
-export function asGbifName(item: Item): string {
-	const best = getBestRank(item);
-	return best?.value || item.taxonomy.split(";").pop()?.replace(/_/g, " ") || item.taxonomy;
-}
+type Item =
+	| (TaxonomyModel & {
+			TaxonomicHierarchies: (TaxonomicHierarchyModel & {
+				Analyses: { analysis_run_name: AnalysisModel["analysis_run_name"] }[];
+			})[];
+	  })
+	| TaxonomicHierarchyModel;
 
 function isEnglishLanguage(language: string | undefined): boolean {
 	const lang = (language ?? "").trim().toLowerCase();
@@ -61,21 +46,26 @@ export function resolveGbifCommonName(item: Item): Promise<string | null> {
 }
 
 async function resolveGbifCommonNameUncached(item: Item): Promise<string | null> {
-	const best = getBestRank(item);
-	const name = asGbifName(item);
+	const hierarchy =
+		"TaxonomicHierarchies" in item
+			? item.TaxonomicHierarchies.toSorted((a, b) => b.Analyses.length - a.Analyses.length)[0]!
+			: item;
+	const rank = RanksBySpecificity.find((rank) => hierarchy[rank])!;
+	const name = hierarchy[rank]!;
+
 	if (!name) return null;
-	const rank = (best?.rank ?? "species").toUpperCase();
 
 	try {
 		const matchUrl = new URL("https://api.gbif.org/v1/species/match");
 		matchUrl.searchParams.set("name", name);
 		matchUrl.searchParams.set("rank", rank);
-		if (item.kingdom) matchUrl.searchParams.set("kingdom", item.kingdom);
-		if (item.phylum) matchUrl.searchParams.set("phylum", item.phylum);
-		if (item.class) matchUrl.searchParams.set("class", item.class);
-		if (item.order) matchUrl.searchParams.set("order", item.order);
-		if (item.family) matchUrl.searchParams.set("family", item.family);
-		if (item.genus) matchUrl.searchParams.set("genus", item.genus);
+
+		if (hierarchy.kingdom) matchUrl.searchParams.set("kingdom", hierarchy.kingdom);
+		if (hierarchy.phylum) matchUrl.searchParams.set("phylum", hierarchy.phylum);
+		if (hierarchy.class) matchUrl.searchParams.set("class", hierarchy.class);
+		if (hierarchy.order) matchUrl.searchParams.set("order", hierarchy.order);
+		if (hierarchy.family) matchUrl.searchParams.set("family", hierarchy.family);
+		if (hierarchy.genus) matchUrl.searchParams.set("genus", hierarchy.genus);
 
 		const matchRes = await limitGbif(() => fetch(matchUrl.toString()));
 		if (!matchRes.ok) return null;

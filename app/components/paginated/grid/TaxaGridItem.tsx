@@ -4,13 +4,13 @@ import Link from "next/link";
 import PhyloPicClient from "@/app/components/images/PhyloPicClient";
 import { useEffect, useMemo, useState } from "react";
 import { exploreUrl } from "@/app/helpers/utils";
-import { asGbifName, getBestRank, resolveGbifCommonName } from "@/app/helpers/resolveGbifCommonName";
+import { resolveGbifCommonName } from "@/app/helpers/resolveGbifCommonName";
 import type { AnalysisModel, TaxonomicHierarchyModel, TaxonomyModel } from "@/app/generated/prisma/models";
+import { RanksBySpecificity } from "@/types/objects";
 
 const commonNameCache = new Map<string, string | null>();
 const COMMON_NAME_CACHE_VERSION = "en-v2";
 
-//TODO: make common name and images not be the same for every instance of component
 export default function TaxaGridItem({
 	item,
 	showCommonName = true
@@ -23,11 +23,11 @@ export default function TaxaGridItem({
 	showCommonName?: boolean;
 }) {
 	const mostCommonHierarchy = item.TaxonomicHierarchies.toSorted((a, b) => b.Analyses.length - a.Analyses.length)[0]!;
+	const bestRank = RanksBySpecificity.find((rank) => mostCommonHierarchy[rank])!;
 
-	const bestRank = useMemo(() => getBestRank(mostCommonHierarchy), [mostCommonHierarchy]);
 	const [commonName, setCommonName] = useState<string | null>(null);
 	const cacheKey = useMemo(
-		() => `${COMMON_NAME_CACHE_VERSION}:${asGbifName(mostCommonHierarchy)}`,
+		() => `${COMMON_NAME_CACHE_VERSION}:${mostCommonHierarchy[bestRank]}`,
 		[mostCommonHierarchy]
 	);
 
@@ -49,7 +49,7 @@ export default function TaxaGridItem({
 		return () => {
 			cancelled = true;
 		};
-	}, [cacheKey, mostCommonHierarchy, showCommonName]);
+	}, [cacheKey, item, showCommonName]);
 
 	return (
 		<Link
@@ -67,8 +67,8 @@ export default function TaxaGridItem({
 				>
 					{bestRank ? (
 						<div className="flex flex-col gap-0.5">
-							<p className="text-primary text-xs font-medium leading-4 h-4">{bestRank.label}:</p>
-							<p className="wrap-break-word text-sm leading-4">{bestRank.value}</p>
+							<p className="text-primary text-xs font-medium leading-4 h-4">{bestRank}:</p>
+							<p className="wrap-break-word text-sm leading-4">{mostCommonHierarchy[bestRank]}</p>
 							{showCommonName ? (
 								<p className="text-xs text-base-content/85 min-h-4 leading-4">
 									{commonName ? commonName : "No common name found"}

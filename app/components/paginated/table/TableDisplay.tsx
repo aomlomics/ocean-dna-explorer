@@ -121,7 +121,7 @@ export default function TableDisplay({
 				ignoreParams={effectiveIgnoreParams}
 				extraQueryParams={[
 					["relations", "taxonomicHierarchies,analyses"],
-					["relationsFields", `taxonomicHierarchies,${TaxonomicRanks}`],
+					["relationsFields", `taxonomicHierarchies,taxonomy,${TaxonomicRanks}`],
 					["relationsFields", "analyses,analysis_run_name"]
 				]}
 				childProps={{ showCommonName: showCommonNames }}

@@ -233,7 +233,7 @@ function ActualGrid({
 
 				<div className={itemsGridClassName}>
 					{data.result.map((item: any, i: number) => (
-						<Child key={i} item={item} {...childProps} />
+						<Child key={item.id || i} item={item} {...childProps} />
 					))}
 				</div>
 
@@ -251,7 +251,7 @@ function ActualGrid({
 			<div className="min-h-0 flex-1 overflow-y-auto">
 				<div className={itemsGridClassName}>
 					{data.result.map((item: any, i: number) => (
-						<Child key={i} item={item} {...childProps} />
+						<Child key={item.id || i} item={item} {...childProps} />
 					))}
 				</div>
 			</div>

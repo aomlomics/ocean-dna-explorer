@@ -4,8 +4,9 @@ import Link from "next/link";
 import PhyloPicClient from "@/app/components/images/PhyloPicClient";
 import { useEffect, useMemo, useState } from "react";
 import { exploreUrl } from "@/app/helpers/utils";
-import { asGbifName, getBestRank, resolveGbifCommonName } from "@/app/helpers/resolveGbifCommonName";
+import { resolveGbifCommonName } from "@/app/helpers/resolveGbifCommonName";
 import type { TaxonomicHierarchyModel } from "@/app/generated/prisma/models";
+import { RanksBySpecificity } from "@/types/objects";
 
 const commonNameCache = new Map<string, string | null>();
 const COMMON_NAME_CACHE_VERSION = "en-v2";
@@ -18,9 +19,9 @@ export default function HierGridItem({
 	item: TaxonomicHierarchyModel;
 	showCommonName?: boolean;
 }) {
-	const bestRank = useMemo(() => getBestRank(item), [item]);
+	const bestRank = RanksBySpecificity.find((rank) => item[rank])!;
 	const [commonName, setCommonName] = useState<string | null>(null);
-	const cacheKey = useMemo(() => `${COMMON_NAME_CACHE_VERSION}:${asGbifName(item)}`, [item]);
+	const cacheKey = useMemo(() => `${COMMON_NAME_CACHE_VERSION}:${item[bestRank]}`, [item]);
 
 	useEffect(() => {
 		if (!showCommonName) return;
@@ -59,8 +60,8 @@ export default function HierGridItem({
 				>
 					{bestRank ? (
 						<div className="flex flex-col gap-0.5">
-							<p className="text-primary text-xs font-medium leading-4 h-4">{bestRank.label}:</p>
-							<p className="wrap-break-word text-sm leading-4">{bestRank.value}</p>
+							<p className="text-primary text-xs font-medium leading-4 h-4">{bestRank}:</p>
+							<p className="wrap-break-word text-sm leading-4">{item[bestRank]}</p>
 							{showCommonName ? (
 								<p className="text-xs text-base-content/85 min-h-4 leading-4">
 									{commonName ? commonName : "No common name found"}
