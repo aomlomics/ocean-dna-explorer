@@ -1,7 +1,7 @@
 import { prisma, trustedPrisma } from "@/app/helpers/prisma";
 import Map from "@/app/components/map/Map";
 import Link from "next/link";
-import { RanksBySpecificity, TaxonomicRanks } from "@/types/objects";
+import { RanksBySpecificity } from "@/types/objects";
 import TableMetadata from "@/types/tableMetadata";
 import { AnalysisIcon, FeatureIcon, ProjectIcon, SampleIcon, TaxonomyIcon } from "@/app/components/icons";
 import GbifIucnStatus from "@/app/components/images/GbifIucnStatus";

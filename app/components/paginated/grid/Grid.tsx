@@ -9,7 +9,6 @@ import PaginationControls from "../PaginationControls";
 import LoadingPaginationControls from "../LoadingPaginationControls";
 import { buildParams } from "@/app/helpers/api";
 import LoadingTaxaGrid from "./LoadingTaxaGrid";
-// import { RanksBySpecificity } from "@/types/objects";
 import TableStatusState from "../table/TableStatusState";
 import type { ModelName } from "@/types/tableMetadata";
 import { useTrusted } from "@/app/hooks/TrustedProvider";
@@ -20,7 +19,7 @@ type Props = {
 	where?: Record<string, any>;
 	orderBy?: { field: string; order: Prisma.SortOrder };
 	ignoreParams?: string[];
-	extraQueryParams?: Record<string, string>;
+	extraQueryParams?: [string, string][];
 	childProps?: Record<string, any>;
 	itemsGridClassName?: string;
 	/** When false, grid grows with the page (document scroll) instead of a fixed viewport + inner scroll. */
@@ -53,7 +52,8 @@ function ActualGrid({
 		const query = new URLSearchParams({
 			ignoreExtraOptions: "true",
 			limit: take.toString(),
-			page: (dir ? page + dir : page).toString()
+			page: (dir ? page + dir : page).toString(),
+			orderBy: "id,desc"
 		});
 
 		if (trusted) {
@@ -96,8 +96,8 @@ function ActualGrid({
 			query.set("orderBy", `${orderBy.field},${orderBy.order}`);
 		}
 		if (extraQueryParams) {
-			for (const [key, value] of Object.entries(extraQueryParams)) {
-				query.set(key, value);
+			for (const [key, value] of extraQueryParams) {
+				query.append(key, value);
 			}
 		}
 

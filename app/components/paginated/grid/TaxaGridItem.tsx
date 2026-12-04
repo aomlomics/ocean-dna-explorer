@@ -5,21 +5,31 @@ import PhyloPicClient from "@/app/components/images/PhyloPicClient";
 import { useEffect, useMemo, useState } from "react";
 import { exploreUrl } from "@/app/helpers/utils";
 import { asGbifName, getBestRank, resolveGbifCommonName } from "@/app/helpers/resolveGbifCommonName";
-import type { TaxonomicHierarchyModel, TaxonomyModel } from "@/app/generated/prisma/models";
+import type { AnalysisModel, TaxonomicHierarchyModel, TaxonomyModel } from "@/app/generated/prisma/models";
 
 const commonNameCache = new Map<string, string | null>();
 const COMMON_NAME_CACHE_VERSION = "en-v2";
 
+//TODO: make common name and images not be the same for every instance of component
 export default function TaxaGridItem({
 	item,
 	showCommonName = true
 }: {
-	item: TaxonomyModel & { TaxonomicHierarchies: TaxonomicHierarchyModel[] };
+	item: TaxonomyModel & {
+		TaxonomicHierarchies: (TaxonomicHierarchyModel & {
+			Analyses: { analysis_run_name: AnalysisModel["analysis_run_name"] }[];
+		})[];
+	};
 	showCommonName?: boolean;
 }) {
-	const bestRank = useMemo(() => getBestRank(item), [item]);
+	const mostCommonHierarchy = item.TaxonomicHierarchies.toSorted((a, b) => b.Analyses.length - a.Analyses.length)[0]!;
+
+	const bestRank = useMemo(() => getBestRank(mostCommonHierarchy), [mostCommonHierarchy]);
 	const [commonName, setCommonName] = useState<string | null>(null);
-	const cacheKey = useMemo(() => `${COMMON_NAME_CACHE_VERSION}:${asGbifName(item)}`, [item]);
+	const cacheKey = useMemo(
+		() => `${COMMON_NAME_CACHE_VERSION}:${asGbifName(mostCommonHierarchy)}`,
+		[mostCommonHierarchy]
+	);
 
 	useEffect(() => {
 		if (!showCommonName) return;
@@ -31,7 +41,7 @@ export default function TaxaGridItem({
 		}
 
 		let cancelled = false;
-		resolveGbifCommonName(item).then((name) => {
+		resolveGbifCommonName(mostCommonHierarchy).then((name) => {
 			if (cancelled) return;
 			commonNameCache.set(cacheKey, name);
 			setCommonName(name);
@@ -39,7 +49,7 @@ export default function TaxaGridItem({
 		return () => {
 			cancelled = true;
 		};
-	}, [cacheKey, item, showCommonName]);
+	}, [cacheKey, mostCommonHierarchy, showCommonName]);
 
 	return (
 		<Link
@@ -71,7 +81,7 @@ export default function TaxaGridItem({
 				</div>
 
 				<div className="grow min-h-0 border-t pt-2">
-					<PhyloPicClient taxonomy={item} />
+					<PhyloPicClient taxonomy={mostCommonHierarchy} />
 				</div>
 			</div>
 		</Link>

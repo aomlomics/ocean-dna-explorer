@@ -11,6 +11,7 @@ import { useViewMode } from "../../explore/ViewModeContext";
 import InfoButton from "../../InfoButton";
 import type { ModelName } from "@/types/tableMetadata";
 import HierGridItem from "../grid/HierGridItem";
+import { TaxonomicRanks } from "@/types/objects";
 
 const sw = 1.75;
 const stroke = "currentColor";
@@ -104,7 +105,10 @@ export default function TableDisplay({
 				Child={ProjectGridItem}
 				table={table}
 				ignoreParams={effectiveIgnoreParams}
-				extraQueryParams={{ relations: "AssayPreps", relationsFields: "assayPreps,assay_name" }}
+				extraQueryParams={[
+					["relations", "assayPreps"],
+					["relationsFields", "assayPreps,assay_name"]
+				]}
 				fillViewport={false}
 				itemsGridClassName="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-5"
 				onClear={onClear}
@@ -115,7 +119,11 @@ export default function TableDisplay({
 				Child={TaxaGridItem}
 				table={table}
 				ignoreParams={effectiveIgnoreParams}
-				extraQueryParams={{ relations: "TaxonomicHierarchies", relationsAllFields: "true" }}
+				extraQueryParams={[
+					["relations", "taxonomicHierarchies,analyses"],
+					["relationsFields", `taxonomicHierarchies,${TaxonomicRanks}`],
+					["relationsFields", "analyses,analysis_run_name"]
+				]}
 				childProps={{ showCommonName: showCommonNames }}
 				fillViewport={false}
 				take={30}
