@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 // Text only counts as a selection when it exactly matches an option. Anything else is reported as "".
 export default function SearchableSelect({
@@ -22,24 +22,15 @@ export default function SearchableSelect({
 	emptyMessage?: string;
 	className?: string;
 }) {
-	const [query, setQuery] = useState(value);
-	// Last value from the parent, so a rank change or form reset can update the text without wiping an in-progress search.
-	const [trackedValue, setTrackedValue] = useState(value);
-	const queryRef = useRef(value);
+	// What the user is typing. Only meaningful while the input is focused (open).
+	const [query, setQuery] = useState("");
+	const [open, setOpen] = useState(false);
 
-	if (trackedValue !== value) {
-		setTrackedValue(value);
-		if (value && value !== queryRef.current.trim()) {
-			queryRef.current = value;
-			setQuery(value);
-		} else if (!value && queryRef.current === trackedValue) {
-			queryRef.current = "";
-			setQuery("");
-		}
-	}
+	// One source of truth at a time: the parent's value when closed, the in-progress search while open.
+	// This means a rank change or form reset from the parent shows up automatically, with nothing to sync.
+	const displayed = open ? query : value;
 
 	function updateQuery(nextQuery: string) {
-		queryRef.current = nextQuery;
 		setQuery(nextQuery);
 		const exact = options.find((option) => option === nextQuery.trim());
 		onChange(exact ?? "");
@@ -57,18 +48,19 @@ export default function SearchableSelect({
 			<input
 				className="input w-full"
 				placeholder={placeholder}
-				value={query}
+				value={displayed}
 				required={required}
 				disabled={disabled}
 				autoComplete="off"
-				onChange={(e) => updateQuery(e.currentTarget.value)}
-				onBlur={() => {
-					// queryRef is already the clicked option. Otherwise put the last real selection back.
-					const exact = options.find((option) => option === queryRef.current.trim());
-					const next = exact ?? value;
-					queryRef.current = next;
-					setQuery(next);
+				onFocus={() => {
+					// Start the search from the current selection so every option is listed until the user types.
+					setQuery(value);
+					setOpen(true);
 				}}
+				onChange={(e) => updateQuery(e.currentTarget.value)}
+				// Closing drops the typed text. The input goes back to showing value, which is the last real selection
+				// (or "" if the typed text never matched an option).
+				onBlur={() => setOpen(false)}
 			/>
 			<ul className="dropdown-content menu bg-base-200 rounded-box z-50 mt-1 max-h-60 w-full flex-nowrap overflow-y-auto shadow-sm">
 				{matches.length ? (
