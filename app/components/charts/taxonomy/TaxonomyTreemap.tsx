@@ -14,8 +14,9 @@ import {
 	type AssignsWithOccs,
 	type TaxonomiesByName
 } from "../wrappers/TaxonomyVisualize";
-import type { OccurrenceModel } from "@/app/generated/prisma/models";
+import type { OccurrenceModel, TaxonomicBackboneModel } from "@/app/generated/prisma/models";
 import chroma, { type Color } from "chroma-js";
+import Orderlist from "../../Orderlist";
 
 ChartJS.register(TreemapController, TreemapElement, LinearScale, Tooltip, Title);
 
@@ -30,25 +31,39 @@ function getContrastText(color: Color) {
 export default function TaxonomyTreemap({
 	assignsWithOccs,
 	taxonomiesByName,
-	taxaRanksWithData
+	taxaRanksWithData,
+	backbones
 }: {
 	assignsWithOccs: AssignsWithOccs;
 	taxonomiesByName: TaxonomiesByName;
 	taxaRanksWithData: TaxonomicRank[];
+	backbones?: TaxonomicBackboneModel["refDb"][];
 }) {
 	const ref = useRef<ChartJS<"treemap", any[]>>(null);
 	const { textColor } = useDaisyTheme();
 
+	const [backboneOrder, setBackboneOrder] = useState(backbones);
 	const [parentRank, setParentRank] = useState(TREEMAP_DEFAULT_PARENT_RANK);
 	const [childRank, setChildRank] = useState(TREEMAP_DEFAULT_CHILD_RANK);
 
 	// Child must be more specific than parent.
 	const validChildRanks = taxaRanksWithData.slice(taxaRanksWithData.indexOf(parentRank) + 1);
 
+	//if backbones is provided, sort assignments in selected order
+	const sortedAssigns = useMemo(
+		() =>
+			backboneOrder
+				? assignsWithOccs
+						.filter((a) => backboneOrder.find((bb) => bb === a.refDb))
+						.sort((a, b) => backboneOrder.indexOf(a.refDb) - backboneOrder.indexOf(b.refDb))
+				: assignsWithOccs,
+		[backboneOrder, assignsWithOccs]
+	);
+
 	const { rows, parentColors } = useMemo(() => {
 		const totals = new Map<string, Map<string, OccurrenceModel["organismQuantity"]>>();
 
-		for (const assign of assignsWithOccs) {
+		for (const assign of sortedAssigns) {
 			const taxonomy = taxonomiesByName[assign.taxonomy]!;
 			const parent = taxonomy[parentRank];
 			const child = taxonomy[childRank];
@@ -104,11 +119,17 @@ export default function TaxonomyTreemap({
 			rows,
 			parentColors
 		};
-	}, [assignsWithOccs, taxonomiesByName, parentRank, childRank]);
+	}, [sortedAssigns, taxonomiesByName, parentRank, childRank]);
 
 	return (
 		<div className="relative p-6">
 			<div className="w-full flex flex-wrap justify-center items-end gap-5 mb-4">
+				{backbones ? (
+					<Orderlist label="Backbones" list={backbones} listOrder={backboneOrder!} setListOrder={setBackboneOrder} />
+				) : (
+					<></>
+				)}
+
 				<fieldset className="fieldset">
 					<legend className="fieldset-legend">Large (outer) boxes:</legend>
 

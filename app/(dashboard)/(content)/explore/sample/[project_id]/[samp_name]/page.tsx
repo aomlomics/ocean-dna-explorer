@@ -88,7 +88,7 @@ export default async function Samp_name({ params }: { params: Promise<{ project_
 		return <DisableTrustedMode />;
 	}
 
-	const { TaxonomicHierarchies, Libraries, ...sample } = (await trustedPrisma.sample.findUnique({
+	const { Taxonomies, Libraries, ...sample } = (await trustedPrisma.sample.findUnique({
 		where: {
 			project_id_samp_name: {
 				project_id,
@@ -96,7 +96,12 @@ export default async function Samp_name({ params }: { params: Promise<{ project_
 			}
 		},
 		include: {
-			TaxonomicHierarchies: true,
+			Taxonomies: {
+				select: {
+					taxonomy: true,
+					TaxonomicHierarchies: true
+				}
+			},
 			Libraries: {
 				select: {
 					_count: {
@@ -112,7 +117,8 @@ export default async function Samp_name({ params }: { params: Promise<{ project_
 					},
 					Analyses: {
 						select: {
-							analysis_run_name: true
+							analysis_run_name: true,
+							refDb: true
 						}
 					}
 				}
@@ -127,9 +133,13 @@ export default async function Samp_name({ params }: { params: Promise<{ project_
 		}
 	}
 
+	const uniqueBackbones = new Set() as Set<AnalysisModel["refDb"]>;
 	const uniqueAnalyses = Libraries.reduce(
 		(acc, lib) => {
-			lib.Analyses.forEach((a) => acc.add(a.analysis_run_name));
+			lib.Analyses.forEach((a) => {
+				uniqueBackbones.add(a.refDb);
+				acc.add(a.analysis_run_name);
+			});
 			return acc;
 		},
 		new Set() as Set<AnalysisModel["analysis_run_name"]>
@@ -221,7 +231,7 @@ export default async function Samp_name({ params }: { params: Promise<{ project_
 
 						<StatCard
 							title="Taxonomies"
-							value={TaxonomicHierarchies.length}
+							value={Taxonomies.length}
 							icon={<TaxonomyIcon />}
 							link={`/search?table=taxonomy&advanced=[["sample","project_id","equals","${project_id}"],["sample","samp_name","equals","${samp_name}"]]`}
 							layout="horizontal"
@@ -254,7 +264,7 @@ export default async function Samp_name({ params }: { params: Promise<{ project_
 					</span>
 				</h2>
 				<div className="w-full">
-					<TaxonomyDonutChart taxonomies={TaxonomicHierarchies} />
+					<TaxonomyDonutChart backbones={Array.from(uniqueBackbones)} taxonomies={Taxonomies} />
 				</div>
 			</div>
 		</div>

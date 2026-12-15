@@ -298,6 +298,7 @@ export default async function Project_id({ params }: { params: Promise<{ project
 	const sortedTaxa = Object.entries(taxaCount).sort(([, a], [, b]) => b - a);
 
 	// Get top 2 taxonomies per assay
+	//TODO: use taxonomic hierarchy instead of splitting taxonomy string
 	const topTaxaByAssay = Object.entries(taxaCountByAssay).reduce(
 		(acc, [assay, taxa]) => {
 			const sortedAssayTaxa = Object.entries(taxa)

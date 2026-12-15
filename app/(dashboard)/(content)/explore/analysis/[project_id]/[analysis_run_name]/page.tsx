@@ -132,7 +132,7 @@ export default async function Project_id_Analysis_run_name({
 					Occurrences: true,
 					// Assignments: true,
 					Libraries: true,
-					Taxonomies: true
+					TaxonomicHierarchies: true
 				}
 			},
 			Assay: {
@@ -309,10 +309,10 @@ export default async function Project_id_Analysis_run_name({
 							/>
 
 							<StatCard
-								title="Taxonomies"
-								value={_count.Taxonomies}
+								title="TaxonomicHierarchies"
+								value={_count.TaxonomicHierarchies}
 								icon={<TaxonomyIcon />}
-								link={`/search?table=taxonomy&advanced=[["analysis","project_id","equals","${project_id}"],["analysis","analysis_run_name","equals","${analysis_run_name}"]]`}
+								link={`/search?table=taxonomicHierarchy&advanced=[["analysis","project_id","equals","${project_id}"],["analysis","analysis_run_name","equals","${analysis_run_name}"]]`}
 								tooltip="View as Search"
 							/>
 						</div>
@@ -421,6 +421,7 @@ async function TaxonomyVisualizeSuspense({
 				select: {
 					featureid: true,
 					taxonomy: true,
+					refDb: true,
 					percent_id: true,
 					Occurrences: {
 						select: {

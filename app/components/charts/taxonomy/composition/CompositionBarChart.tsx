@@ -13,26 +13,42 @@ import type { TaxonomicRank } from "@/types/globals";
 import ChartCopyButton from "../../ChartCopyButton";
 import { Bar } from "react-chartjs-2";
 import { aggregateByRank, TOP_N } from "./helpers";
+import type { TaxonomicBackboneModel } from "@/app/generated/prisma/models";
+import Orderlist from "@/app/components/Orderlist";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Title);
 
 export default function CompositionBarChart({
 	assignsWithOccs,
 	taxonomiesByName,
-	taxaRanksWithData
+	taxaRanksWithData,
+	backbones
 }: {
 	assignsWithOccs: AssignsWithOccs;
 	taxonomiesByName: TaxonomiesByName;
 	taxaRanksWithData: TaxonomicRank[];
+	backbones?: TaxonomicBackboneModel["refDb"][];
 }) {
 	const ref = useRef<ChartJS<"bar">>(null);
 	const { textColor, primaryColor } = useDaisyTheme();
 	const gridColor = chroma(textColor).alpha(0.3).hex();
 
+	const [backboneOrder, setBackboneOrder] = useState(backbones);
 	const [rank, setRank] = useState(COMPOSITION_BAR_DEFAULT_RANK);
 
+	//if backbones is provided, sort assignments in selected order
+	const sortedAssigns = useMemo(
+		() =>
+			backboneOrder
+				? assignsWithOccs
+						.filter((a) => backboneOrder.find((bb) => bb === a.refDb))
+						.sort((a, b) => backboneOrder.indexOf(a.refDb) - backboneOrder.indexOf(b.refDb))
+				: assignsWithOccs,
+		[backboneOrder, assignsWithOccs]
+	);
+
 	const chartData = useMemo(() => {
-		const { totals, grandTotal } = aggregateByRank(assignsWithOccs, taxonomiesByName, rank);
+		const { totals, grandTotal } = aggregateByRank(sortedAssigns, taxonomiesByName, rank);
 
 		const sorted = Array.from(totals.entries())
 			.map(([label, value]) => ({
@@ -52,11 +68,17 @@ export default function CompositionBarChart({
 				}
 			]
 		};
-	}, [assignsWithOccs, taxonomiesByName, rank, primaryColor]);
+	}, [sortedAssigns, taxonomiesByName, rank, primaryColor]);
 
 	return (
 		<div className="relative p-6">
 			<div className="w-full flex justify-center items-center gap-5 mb-4">
+				{backbones ? (
+					<Orderlist label="Backbones" list={backbones} listOrder={backboneOrder!} setListOrder={setBackboneOrder} />
+				) : (
+					<></>
+				)}
+
 				<fieldset className="fieldset">
 					<legend className="fieldset-legend">Taxonomic Rank:</legend>
 

@@ -6,8 +6,7 @@ import type {
 	NetworkPacket,
 	NullLocation,
 	Point,
-	Polygon,
-	TaxonomicRank
+	Polygon
 } from "@/types/globals";
 import TableMetadata, { type ModelName } from "@/types/tableMetadata";
 import { DeadValueEnum } from "@/types/enums";
@@ -25,7 +24,7 @@ import type {
 	TaxonomicHierarchyModel,
 	TaxonomyModel
 } from "@/app/generated/prisma/models";
-import { AppError, TaxonomicRanks } from "@/types/objects";
+import { AppError } from "@/types/objects";
 
 export async function fetcher(url: string): Promise<NetworkPacket> {
 	const res = await fetch(url);

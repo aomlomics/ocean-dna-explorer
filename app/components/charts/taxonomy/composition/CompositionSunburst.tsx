@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
 	COMPOSITION_SUNBURST_DEFAULT_INNER_RANK,
 	COMPOSITION_SUNBURST_DEFAULT_OUTER_RANK,
@@ -11,24 +11,46 @@ import type { Chart as ChartJS } from "chart.js";
 import type { TaxonomicRank } from "@/types/globals";
 import ChartCopyButton from "../../ChartCopyButton";
 import TaxonomySunburst from "../../custom/TaxonomySunburst";
+import type { TaxonomicBackboneModel } from "@/app/generated/prisma/models";
+import Orderlist from "@/app/components/Orderlist";
 
 export default function CompositionSunburst({
 	assignsWithOccs,
 	taxonomiesByName,
-	taxaRanksWithData
+	taxaRanksWithData,
+	backbones
 }: {
 	assignsWithOccs: AssignsWithOccs;
 	taxonomiesByName: TaxonomiesByName;
 	taxaRanksWithData: TaxonomicRank[];
+	backbones?: TaxonomicBackboneModel["refDb"][];
 }) {
 	const ref = useRef<ChartJS<"doughnut">>(null);
 
+	const [backboneOrder, setBackboneOrder] = useState(backbones);
 	const [parentRank, setParentRank] = useState(COMPOSITION_SUNBURST_DEFAULT_INNER_RANK);
 	const [childRank, setChildRank] = useState(COMPOSITION_SUNBURST_DEFAULT_OUTER_RANK);
+
+	//if backbones is provided, sort assignments in selected order
+	const sortedAssigns = useMemo(
+		() =>
+			backboneOrder
+				? assignsWithOccs
+						.filter((a) => backboneOrder.find((bb) => bb === a.refDb))
+						.sort((a, b) => backboneOrder.indexOf(a.refDb) - backboneOrder.indexOf(b.refDb))
+				: assignsWithOccs,
+		[backboneOrder, assignsWithOccs]
+	);
 
 	return (
 		<div className="flex flex-col items-center">
 			<div className="w-full flex justify-center items-center gap-5 mb-4">
+				{backbones ? (
+					<Orderlist label="Backbones" list={backbones} listOrder={backboneOrder!} setListOrder={setBackboneOrder} />
+				) : (
+					<></>
+				)}
+
 				<fieldset className="fieldset">
 					<legend className="fieldset-legend">Inner ring:</legend>
 
@@ -69,7 +91,7 @@ export default function CompositionSunburst({
 
 			<TaxonomySunburst
 				ref={ref}
-				assignsWithOccs={assignsWithOccs}
+				assignsWithOccs={sortedAssigns}
 				taxonomiesByName={taxonomiesByName}
 				parentRank={parentRank}
 				childRank={childRank}

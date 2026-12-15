@@ -144,6 +144,7 @@ export default async function Home() {
 										legend
 										titleTable="project"
 										cluster
+										draw
 									/>
 								</div>
 							</div>

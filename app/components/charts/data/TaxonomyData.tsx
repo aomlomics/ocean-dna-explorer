@@ -9,18 +9,17 @@ import type { NetworkPacket } from "@/types/globals";
 import type {
 	AssignmentModel,
 	LibraryModel,
-	OccurrenceModel,
 	SampleModel,
-	TaxonomyModel
+	TaxonomicHierarchyModel
 } from "@/app/generated/prisma/models";
 import {
 	AssignmentPartialSchema,
 	LibrarySchema,
 	OccurrencePartialSchema,
 	SampleSchema,
-	TaxonomyPartialSchema
+	TaxonomicHierarchyPartialSchema
 } from "@/prisma/generated/zod";
-import TaxonomyVisualize from "../wrappers/TaxonomyVisualize";
+import TaxonomyVisualize, { type AssignsWithOccs } from "../wrappers/TaxonomyVisualize";
 import z from "zod";
 import { FIRST_TAXONOMY_VISUALIZE_TAB } from "../taxonomy/tabs";
 import { useEffect, useMemo } from "react";
@@ -65,20 +64,21 @@ export default function TaxonomyData({ pathnamePrefix }: { pathnamePrefix: strin
 
 	const { data, error, isLoading } = useSWR(
 		[
-			`/api/internal/assignment/swapToTable?fields=featureid,taxonomy,percent_id&relations=occurrence,library&relationsFields=occurrence,organismQuantity&trusted=${trusted}&${stringParams}`,
-			`/api/internal/taxonomy/swapToTable?fields=taxonomy,${TaxonomicRanks.join(",")}&trusted=${trusted}&${stringParams}`,
+			`/api/internal/assignment/swapToTable?fields=featureid,taxonomy,refDb,percent_id&relations=occurrence,library&relationsFields=occurrence,organismQuantity&trusted=${trusted}&${stringParams}`,
+			`/api/internal/taxonomicHierarchy/swapToTable?fields=taxonomy,${TaxonomicRanks.join(",")}&trusted=${trusted}&${stringParams}`,
 			`/api/internal/sample/swapToTable?relations=Libraries&relationsFields=library,id,lib_id&trusted=${trusted}&${stringParams}`
 		],
 		fetcherAll,
 		{ revalidateOnFocus: false }
 	);
 
-	const { assignments, taxonomiesByName, libsWithSampleById } = useMemo(() => {
+	const { assignments, taxonomiesByName, libsWithSampleById, backbones } = useMemo(() => {
 		if (isLoading || !data) {
 			return {
 				assignments: [],
 				taxonomiesByName: {},
-				libsWithSampleById: new Map()
+				libsWithSampleById: new Map(),
+				backbones: []
 			};
 		}
 
@@ -95,29 +95,26 @@ export default function TaxonomyData({ pathnamePrefix }: { pathnamePrefix: strin
 		}
 
 		//parse responses to properly type objects
-		const assignments: {
-			featureid: AssignmentModel["featureid"];
-			taxonomy: AssignmentModel["taxonomy"];
-			percent_id: AssignmentModel["percent_id"];
-			Occurrences: {
-				organismQuantity: OccurrenceModel["organismQuantity"];
-				Library: {
-					id: LibraryModel["id"];
-				};
-			}[];
-		}[] = assignmentData.result.map((r: unknown) => AssignmentResultSchema.parse(r));
+		const assignments: AssignsWithOccs = assignmentData.result.map((r: unknown) => AssignmentResultSchema.parse(r));
 
-		const taxonomies: TaxonomyModel[] = taxonomyData.result.map((r: unknown) => TaxonomyPartialSchema.parse(r));
+		const taxonomies: TaxonomicHierarchyModel[] = taxonomyData.result.map((r: unknown) =>
+			TaxonomicHierarchyPartialSchema.parse(r)
+		);
 
 		const samples: (SampleModel & { Libraries: { id: LibraryModel["id"]; lib_id: LibraryModel["lib_id"] }[] })[] =
 			sampleData.result.map((r: unknown) => SampleResultSchema.parse(r));
 
 		//convert to proper formats
 		const taxaInAssignData = new Set() as Set<AssignmentModel["taxonomy"]>;
+		const backbonesWithCountsInAssignData = {} as Record<AssignmentModel["refDb"], number>;
 		const libsInAssignData = new Set() as Set<LibraryModel["id"]>;
 		for (const assign of assignments) {
 			taxaInAssignData.add(assign.taxonomy);
-			for (const occ of assign.Occurrences) libsInAssignData.add(occ.Library.id);
+			backbonesWithCountsInAssignData[assign.refDb] ??= 0;
+			for (const occ of assign.Occurrences) {
+				backbonesWithCountsInAssignData[assign.refDb]! += occ.organismQuantity;
+				libsInAssignData.add(occ.Library.id);
+			}
 		}
 
 		const taxaInTaxaData = new Set() as Set<AssignmentModel["taxonomy"]>;
@@ -159,7 +156,10 @@ export default function TaxonomyData({ pathnamePrefix }: { pathnamePrefix: strin
 		return {
 			assignments: filteredAssigns,
 			taxonomiesByName,
-			libsWithSampleById
+			libsWithSampleById,
+			backbones: Object.entries(backbonesWithCountsInAssignData)
+				.sort(([, a], [, b]) => b - a)
+				.map(([refDb]) => refDb)
 		};
 	}, [data]);
 
@@ -172,6 +172,7 @@ export default function TaxonomyData({ pathnamePrefix }: { pathnamePrefix: strin
 			assignsWithOccs={assignments}
 			taxonomiesByName={taxonomiesByName}
 			libsWithSampleById={libsWithSampleById}
+			backbones={backbones}
 			pathnamePrefix={pathnamePrefix}
 			loading={isLoading}
 		/>

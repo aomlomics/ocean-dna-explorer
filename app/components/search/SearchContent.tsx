@@ -112,14 +112,14 @@ export default function SearchContent({
 					<TableDisplay
 						key={table}
 						table={table}
-						displayMode={table === "taxonomy" ? "grid" : "table"}
+						displayMode={table === "taxonomy" || table === "taxonomicHierarchy" ? "grid" : "table"}
 						ignoreParams={["table"]}
 						extraParams={{ getSamples: "true" }}
 						setExtraResults={(args) => {
 							setExtraResults(args);
 							setMapKey((curr) => curr + 1);
 						}}
-						toggle={table === "taxonomy" || table === "project" || undefined}
+						toggle={table === "taxonomy" || table === "taxonomicHierarchy" || table === "project" || undefined}
 						hideFilters
 					/>
 				</div>

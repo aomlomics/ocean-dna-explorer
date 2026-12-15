@@ -136,8 +136,10 @@ export default async function Assay_name({
 			where: {
 				TaxonomicHierarchies: {
 					some: {
-						Analysis: {
-							assay_name
+						Analyses: {
+							some: {
+								assay_name
+							}
 						}
 					}
 				}

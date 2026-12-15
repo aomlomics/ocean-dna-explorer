@@ -13,26 +13,42 @@ import type { TaxonomicRank } from "@/types/globals";
 import { aggregateByRank, TOP_N } from "./helpers";
 import ChartCopyButton from "../../ChartCopyButton";
 import { Bar } from "react-chartjs-2";
+import type { TaxonomicBackboneModel } from "@/app/generated/prisma/models";
+import Orderlist from "@/app/components/Orderlist";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Title);
 
 export default function TaxonomyLollipopChart({
 	assignsWithOccs,
 	taxonomiesByName,
-	taxaRanksWithData
+	taxaRanksWithData,
+	backbones
 }: {
 	assignsWithOccs: AssignsWithOccs;
 	taxonomiesByName: TaxonomiesByName;
 	taxaRanksWithData: TaxonomicRank[];
+	backbones?: TaxonomicBackboneModel["refDb"][];
 }) {
 	const ref = useRef<ChartJS<"bar">>(null);
 	const { textColor, primaryColor } = useDaisyTheme();
 	const gridColor = chroma(textColor).alpha(0.3).hex();
 
+	const [backboneOrder, setBackboneOrder] = useState(backbones);
 	const [rank, setRank] = useState(COMPOSITION_LOLLIPOP_DEFAULT_RANK);
 
+	//if backbones is provided, sort assignments in selected order
+	const sortedAssigns = useMemo(
+		() =>
+			backboneOrder
+				? assignsWithOccs
+						.filter((a) => backboneOrder.find((bb) => bb === a.refDb))
+						.sort((a, b) => backboneOrder.indexOf(a.refDb) - backboneOrder.indexOf(b.refDb))
+				: assignsWithOccs,
+		[backboneOrder, assignsWithOccs]
+	);
+
 	const { labels, percents } = useMemo(() => {
-		const { totals, grandTotal } = aggregateByRank(assignsWithOccs, taxonomiesByName, rank);
+		const { totals, grandTotal } = aggregateByRank(sortedAssigns, taxonomiesByName, rank);
 
 		const sorted = Array.from(totals.entries())
 			.map(([label, value]) => ({
@@ -46,7 +62,7 @@ export default function TaxonomyLollipopChart({
 			labels: sorted.map((s) => s.label),
 			percents: sorted.map((s) => s.percent)
 		};
-	}, [assignsWithOccs, taxonomiesByName, rank]);
+	}, [sortedAssigns, taxonomiesByName, rank]);
 
 	const lollipopCapsPlugin = {
 		id: "lollipopCaps",
@@ -69,6 +85,12 @@ export default function TaxonomyLollipopChart({
 	return (
 		<div className="relative p-6">
 			<div className="w-full flex justify-center items-center gap-5 mb-4">
+				{backbones ? (
+					<Orderlist label="Backbones" list={backbones} listOrder={backboneOrder!} setListOrder={setBackboneOrder} />
+				) : (
+					<></>
+				)}
+
 				<fieldset className="fieldset">
 					<legend className="fieldset-legend">Taxonomic Rank:</legend>
 

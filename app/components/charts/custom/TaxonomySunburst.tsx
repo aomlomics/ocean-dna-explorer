@@ -8,6 +8,7 @@ import chroma from "chroma-js";
 import useDaisyTheme from "@/app/hooks/useDaisyTheme";
 import type { AssignsWithOccs, TaxonomiesByName } from "../wrappers/TaxonomyVisualize";
 import type { TaxonomicRank } from "@/types/globals";
+import type { AssignmentModel } from "@/app/generated/prisma/models";
 
 ChartJS.register(ArcElement, Tooltip, Title);
 
@@ -31,21 +32,26 @@ export default function TaxonomySunburst({
 	const { innerLabels, innerData, innerColors, outerLabels, outerData, outerColors } = useMemo(() => {
 		const totals = new Map<string, Map<string, number>>();
 
+		const seenTaxa = new Set() as Set<AssignmentModel["taxonomy"]>;
 		for (const assign of assignsWithOccs) {
-			const taxonomy = taxonomiesByName[assign.taxonomy]!;
-			const parent = taxonomy[parentRank];
-			const child = taxonomy[childRank];
+			if (!seenTaxa.has(assign.taxonomy)) {
+				seenTaxa.add(assign.taxonomy);
 
-			if (parent && child) {
-				let childMap = totals.get(parent);
-				if (!childMap) {
-					childMap = new Map();
-					totals.set(parent, childMap);
-				}
+				const taxonomy = taxonomiesByName[assign.taxonomy]!;
+				const parent = taxonomy[parentRank];
+				const child = taxonomy[childRank];
 
-				for (const occ of assign.Occurrences) {
-					if (occ.organismQuantity) {
-						childMap.set(child, (childMap.get(child) ?? 0) + Number(occ.organismQuantity));
+				if (parent && child) {
+					let childMap = totals.get(parent);
+					if (!childMap) {
+						childMap = new Map();
+						totals.set(parent, childMap);
+					}
+
+					for (const occ of assign.Occurrences) {
+						if (occ.organismQuantity) {
+							childMap.set(child, (childMap.get(child) ?? 0) + Number(occ.organismQuantity));
+						}
 					}
 				}
 			}
@@ -55,7 +61,7 @@ export default function TaxonomySunburst({
 			.map(([parent, childMap]) => {
 				const children = Array.from(childMap.entries())
 					.filter(([, value]) => value > 0)
-					.sort((a, b) => b[1] - a[1]);
+					.sort(([, a], [, b]) => b - a);
 
 				const total = children.reduce((sum, [, value]) => sum + value, 0);
 

@@ -38,6 +38,7 @@ export default function DocsSidebar() {
 
 	//sync active section when the URL changes
 	useEffect(() => {
+		// eslint-disable-next-line react-hooks/set-state-in-effect
 		setCurrSection(hash || section || "");
 		setDisableAutoScroll(false);
 	}, [pathname, hash, section]);

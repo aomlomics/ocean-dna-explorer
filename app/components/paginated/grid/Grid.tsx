@@ -140,7 +140,7 @@ function ActualGrid({
 	}
 
 	if (isLoading || !data || countIsLoading || !countData) {
-		if (table === "taxonomy") {
+		if (table === "taxonomy" || table === "taxonomicHierarchy") {
 			return <LoadingTaxaGrid cols={5} />;
 		}
 

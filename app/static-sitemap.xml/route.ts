@@ -1,4 +1,5 @@
 import DocsSections from "@/types/docsSections";
+import { DataTableNames } from "@/types/tableMetadata";
 
 export async function GET() {
 	const SITE_URL = process.env.NEXT_PUBLIC_URL || "https://oceandnaexplorer.org";
@@ -17,43 +18,30 @@ export async function GET() {
 		<lastmod>${iso}</lastmod>
 		<changefreq>weekly</changefreq>
 	</url>
-	<url>
-		<loc>${SITE_URL}/explore/project</loc>
+	${DataTableNames.map(
+		(table) => `<url>
+		<loc>${SITE_URL}/explore/${table}</loc>
 		<lastmod>${iso}</lastmod>
 		<changefreq>weekly</changefreq>
-	</url>
-	<url>
-		<loc>${SITE_URL}/explore/sample</loc>
-		<lastmod>${iso}</lastmod>
-		<changefreq>weekly</changefreq>
-	</url>
-	<url>
-		<loc>${SITE_URL}/explore/assay</loc>
-		<lastmod>${iso}</lastmod>
-		<changefreq>weekly</changefreq>
-	</url>
-	<url>
-		<loc>${SITE_URL}/explore/analysis</loc>
-		<lastmod>${iso}</lastmod>
-		<changefreq>weekly</changefreq>
-	</url>
-	<url>
-		<loc>${SITE_URL}/explore/feature</loc>
-		<lastmod>${iso}</lastmod>
-		<changefreq>weekly</changefreq>
-	</url>
-	<url>
-		<loc>${SITE_URL}/explore/taxonomy</loc>
-		<lastmod>${iso}</lastmod>
-		<changefreq>weekly</changefreq>
-	</url>
+	</url>`
+	)}
 	<url>
 		<loc>${SITE_URL}/search</loc>
 		<lastmod>${iso}</lastmod>
 		<changefreq>weekly</changefreq>
 	</url>
 	<url>
-		<loc>${SITE_URL}/visualize</loc>
+		<loc>${SITE_URL}/visualize/metadata</loc>
+		<lastmod>${iso}</lastmod>
+		<changefreq>weekly</changefreq>
+	</url>
+	<url>
+		<loc>${SITE_URL}/visualize/taxonomy</loc>
+		<lastmod>${iso}</lastmod>
+		<changefreq>weekly</changefreq>
+	</url>
+	<url>
+		<loc>${SITE_URL}/visualize/alphaDiversity</loc>
 		<lastmod>${iso}</lastmod>
 		<changefreq>weekly</changefreq>
 	</url>

@@ -6,7 +6,7 @@ import { Chart as ChartJS, CategoryScale, LinearScale, Tooltip, Title } from "ch
 import { MatrixController, MatrixElement } from "chartjs-chart-matrix";
 import useDaisyTheme from "@/app/hooks/useDaisyTheme";
 import ChartCopyButton from "../ChartCopyButton";
-import type { SampleModel, OccurrenceModel } from "@/app/generated/prisma/models";
+import type { SampleModel, OccurrenceModel, TaxonomicBackboneModel } from "@/app/generated/prisma/models";
 import chroma from "chroma-js";
 import {
 	type AssignsWithOccs,
@@ -15,6 +15,7 @@ import {
 	HEATMAP_DEFAULT_RANK
 } from "../wrappers/TaxonomyVisualize";
 import type { TaxonomicRank } from "@/types/globals";
+import Orderlist from "../../Orderlist";
 
 ChartJS.register(CategoryScale, LinearScale, MatrixController, MatrixElement, Tooltip, Title);
 
@@ -25,24 +26,39 @@ export default function TaxaSampleHeatmap({
 	assignsWithOccs,
 	taxonomiesByName,
 	libsWithSampleById,
+	backbones,
 	sampleLabels,
 	taxaRanksWithData
 }: {
 	assignsWithOccs: AssignsWithOccs;
 	taxonomiesByName: TaxonomiesByName;
 	libsWithSampleById: LibsWithSampleById;
+	backbones?: TaxonomicBackboneModel["refDb"][];
 	sampleLabels: Map<SampleModel["id"], string>;
 	taxaRanksWithData: TaxonomicRank[];
 }) {
 	const ref = useRef<ChartJS<"matrix">>(null);
 	const { textColor, secondaryColor, accentColor } = useDaisyTheme();
 	const gridColor = chroma(textColor).alpha(0.3).hex();
+
+	const [backboneOrder, setBackboneOrder] = useState(backbones);
 	const [rank, setRank] = useState(HEATMAP_DEFAULT_RANK);
+
+	//if backbones is provided, sort assignments in selected order
+	const sortedAssigns = useMemo(
+		() =>
+			backboneOrder
+				? assignsWithOccs
+						.filter((a) => backboneOrder.find((bb) => bb === a.refDb))
+						.sort((a, b) => backboneOrder.indexOf(a.refDb) - backboneOrder.indexOf(b.refDb))
+				: assignsWithOccs,
+		[backboneOrder, assignsWithOccs]
+	);
 
 	const { data, taxa, maxValue, median } = useMemo(() => {
 		const matrix = {} as Record<string, Map<SampleModel["id"], OccurrenceModel["organismQuantity"]>>;
 
-		for (const assign of assignsWithOccs) {
+		for (const assign of sortedAssigns) {
 			const row = (matrix[taxonomiesByName[assign.taxonomy]![rank] ?? "Unassigned"] ??= new Map());
 
 			for (const occ of assign.Occurrences) {
@@ -72,7 +88,7 @@ export default function TaxaSampleHeatmap({
 			maxValue,
 			median: filtered.sort((a, b) => a.v - b.v)[Math.floor(filtered.length / 2)]?.v ?? 0
 		};
-	}, [assignsWithOccs, taxonomiesByName, libsWithSampleById, rank]);
+	}, [sortedAssigns, taxonomiesByName, libsWithSampleById, rank]);
 
 	const colorScale = chroma.scale(["#f1f5f9", accentColor, secondaryColor]).domain([0, median, maxValue]) as (
 		v: number
@@ -81,6 +97,12 @@ export default function TaxaSampleHeatmap({
 	return (
 		<div className="relative p-6">
 			<div className="w-full flex justify-center items-end gap-5 mb-4">
+				{backbones ? (
+					<Orderlist label="Backbones" list={backbones} listOrder={backboneOrder!} setListOrder={setBackboneOrder} />
+				) : (
+					<></>
+				)}
+
 				<fieldset className="fieldset">
 					<legend className="fieldset-legend">Taxonomic Rank:</legend>
 					<select value={rank} onChange={(e) => setRank(e.target.value as TaxonomicRank)} className="select">

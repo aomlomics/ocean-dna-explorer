@@ -13,7 +13,8 @@ import {
 	PREVALENCE_DEFAULT_RANK
 } from "../wrappers/TaxonomyVisualize";
 import chroma from "chroma-js";
-import type { SampleModel } from "@/app/generated/prisma/models";
+import type { SampleModel, TaxonomicBackboneModel } from "@/app/generated/prisma/models";
+import Orderlist from "../../Orderlist";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip);
 
@@ -21,23 +22,37 @@ export default function TaxaPrevalenceHistogram({
 	assignsWithOccs,
 	taxonomiesByName,
 	libsWithSampleById,
+	backbones,
 	taxaRanksWithData
 }: {
 	assignsWithOccs: AssignsWithOccs;
 	taxonomiesByName: TaxonomiesByName;
 	libsWithSampleById: LibsWithSampleById;
+	backbones?: TaxonomicBackboneModel["refDb"][];
 	taxaRanksWithData: TaxonomicRank[];
 }) {
 	const ref = useRef<ChartJS<"bar">>(null);
 	const { textColor, primaryColor } = useDaisyTheme();
 	const gridColor = chroma(textColor).alpha(0.3).hex();
 
+	const [backboneOrder, setBackboneOrder] = useState(backbones);
 	const [rank, setRank] = useState(PREVALENCE_DEFAULT_RANK);
+
+	//if backbones is provided, sort assignments in selected order
+	const sortedAssigns = useMemo(
+		() =>
+			backboneOrder
+				? assignsWithOccs
+						.filter((a) => backboneOrder.find((bb) => bb === a.refDb))
+						.sort((a, b) => backboneOrder.indexOf(a.refDb) - backboneOrder.indexOf(b.refDb))
+				: assignsWithOccs,
+		[backboneOrder, assignsWithOccs]
+	);
 
 	const chartData = useMemo(() => {
 		const samplesByTaxon = new Map<string, Set<SampleModel["id"]>>();
 
-		for (const assign of assignsWithOccs) {
+		for (const assign of sortedAssigns) {
 			const taxon = taxonomiesByName[assign.taxonomy]![rank];
 			if (taxon) {
 				let sampleSet = samplesByTaxon.get(taxon);
@@ -79,11 +94,17 @@ export default function TaxaPrevalenceHistogram({
 				}
 			]
 		};
-	}, [assignsWithOccs, taxonomiesByName, libsWithSampleById, rank, primaryColor]);
+	}, [sortedAssigns, taxonomiesByName, libsWithSampleById, rank, primaryColor]);
 
 	return (
 		<div className="relative p-6">
 			<div className="w-full flex justify-center items-end gap-5 mb-4">
+				{backbones ? (
+					<Orderlist label="Backbones" list={backbones} listOrder={backboneOrder!} setListOrder={setBackboneOrder} />
+				) : (
+					<></>
+				)}
+
 				<fieldset className="fieldset">
 					<legend className="fieldset-legend">Taxonomic Rank:</legend>
 

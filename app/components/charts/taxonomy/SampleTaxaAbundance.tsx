@@ -27,9 +27,10 @@ import {
 } from "../wrappers/TaxonomyVisualize";
 import type { TaxonomicRank } from "@/types/globals";
 import { getZodType } from "@/app/helpers/schema";
-import type { LibraryModel, SampleModel } from "@/app/generated/prisma/models";
+import type { LibraryModel, SampleModel, TaxonomicBackboneModel } from "@/app/generated/prisma/models";
 import { DeadValueEnum } from "@/types/enums";
 import distinctColors from "distinct-colors";
+import Orderlist from "../../Orderlist";
 
 ChartJS.register(TimeScale, LinearScale, PointElement, ScatterController, Title, Tooltip, Legend, zoomPlugin);
 
@@ -53,6 +54,7 @@ export default function SampleTaxaAbundance({
 	assignsWithOccs,
 	taxonomiesByName,
 	libsWithSampleById,
+	backbones,
 	sampFields,
 	sampNumericFields,
 	userDefinedFields,
@@ -61,6 +63,7 @@ export default function SampleTaxaAbundance({
 	assignsWithOccs: AssignsWithOccs;
 	taxonomiesByName: TaxonomiesByName;
 	libsWithSampleById: LibsWithSampleById;
+	backbones?: TaxonomicBackboneModel["refDb"][];
 	sampFields: string[];
 	sampNumericFields: string[];
 	userDefinedFields: Set<string>;
@@ -100,6 +103,7 @@ export default function SampleTaxaAbundance({
 	);
 
 	//selected taxonomic rank value
+	const [backboneOrder, setBackboneOrder] = useState(backbones);
 	const [abundanceSelection, setAbundanceSelection] = useState<{
 		rank: TaxonomicRank;
 		value: string;
@@ -111,11 +115,22 @@ export default function SampleTaxaAbundance({
 	const abundanceValue =
 		abundanceSelection.rank === abundanceRank ? abundanceSelection.value : (currentRankValues[0] ?? "");
 
+	//if backbones is provided, sort assignments in selected order
+	const sortedAssigns = useMemo(
+		() =>
+			backboneOrder
+				? assignsWithOccs
+						.filter((a) => backboneOrder.find((bb) => bb === a.refDb))
+						.sort((a, b) => backboneOrder.indexOf(a.refDb) - backboneOrder.indexOf(b.refDb))
+				: assignsWithOccs,
+		[backboneOrder, assignsWithOccs]
+	);
+
 	const chartInfo = useMemo(() => {
 		const totalAbundanceByLibrary = {} as Record<LibraryModel["id"], number>;
 		const selectedAbundanceByLibrary = {} as Record<LibraryModel["id"], number>;
 
-		for (const assign of assignsWithOccs) {
+		for (const assign of sortedAssigns) {
 			for (const occ of assign.Occurrences) {
 				totalAbundanceByLibrary[occ.Library.id] = (totalAbundanceByLibrary[occ.Library.id] ?? 0) + occ.organismQuantity;
 
@@ -215,7 +230,7 @@ export default function SampleTaxaAbundance({
 		legendField,
 		abundanceRank,
 		abundanceValue,
-		assignsWithOccs,
+		sortedAssigns,
 		taxonomiesByName,
 		libsWithSampleById,
 		userDefinedFields
@@ -252,6 +267,12 @@ export default function SampleTaxaAbundance({
 	return (
 		<div className="relative p-6">
 			<div className="w-full flex justify-center items-center gap-5">
+				{backbones ? (
+					<Orderlist label="Backbones" list={backbones} listOrder={backboneOrder!} setListOrder={setBackboneOrder} />
+				) : (
+					<></>
+				)}
+
 				<fieldset className="fieldset">
 					<legend className="fieldset-legend">Taxonomic Rank:</legend>
 					<select

@@ -137,6 +137,7 @@ async function fetchGbifIucnStatus(taxonKey: number): Promise<string | null> {
 }
 
 /** Scientific name is the last rank of the taxonomy path (e.g. "...;Mola;Mola_mola;" -> "Mola mola"). */
+//TODO: use hierarchy instead of splitting on taxonomy string
 function getScientificName(taxonomy: string): string {
 	const lastRank = taxonomy.split(";").findLast((rank) => rank.trim());
 	return lastRank?.trim().replace(/_/g, " ") || taxonomy;
@@ -334,9 +335,6 @@ function SelectedOrganismCard({
 	const [iucnStatus, setIucnStatus] = useState<string>();
 	const commonName = resolvedCommonName;
 	const scientificName = getScientificName(spotlight.taxonomy);
-	const imageSrc = spotlight.imageFileUrl_ODE || DEFAULT_IMAGE_SRC;
-	const imageAttribution = getImageAttributionDetails(spotlight);
-	const taxonomyHref = exploreUrl({ table: "taxonomy", taxonomy: spotlight.taxonomy });
 
 	useEffect(() => {
 		let cancelled = false;
@@ -402,7 +400,7 @@ function SelectedOrganismCard({
 								</div>
 							) : (
 								<Image
-									src={imageSrc}
+									src={spotlight.imageFileUrl_ODE || DEFAULT_IMAGE_SRC}
 									alt={commonName}
 									fill
 									sizes="(max-width: 1024px) 100vw, 420px"
@@ -451,10 +449,10 @@ function SelectedOrganismCard({
 
 			{/* Photo credit lives outside the card face because hover-3d blocks hovering inside it. */}
 			<div className="mt-8 flex w-full flex-wrap items-center justify-center gap-3">
-				<Link href={taxonomyHref} className="btn btn-primary btn-sm">
+				<Link href={exploreUrl({ table: "taxonomy", taxonomy: spotlight.taxonomy })} className="btn btn-primary btn-sm">
 					View taxonomy
 				</Link>
-				<ImageAttributionIcon attribution={imageAttribution} fallbackTitle={commonName} />
+				<ImageAttributionIcon attribution={getImageAttributionDetails(spotlight)} fallbackTitle={commonName} />
 			</div>
 		</div>
 	);

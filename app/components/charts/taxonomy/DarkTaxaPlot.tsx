@@ -4,7 +4,12 @@ import { useMemo, useRef, useState } from "react";
 import { Line } from "react-chartjs-2";
 import { Chart as ChartJS, LineElement, PointElement, LinearScale, Tooltip, Filler } from "chart.js";
 import useDaisyTheme from "@/app/hooks/useDaisyTheme";
-import { type AssignmentModel, type OccurrenceModel, type SampleModel } from "@/app/generated/prisma/models";
+import {
+	type AssignmentModel,
+	type OccurrenceModel,
+	type SampleModel,
+	type TaxonomicBackboneModel
+} from "@/app/generated/prisma/models";
 import {
 	DARK_TAXA_DEFAULT_INNER_RANK,
 	DARK_TAXA_DEFAULT_OUTER_RANK,
@@ -18,6 +23,7 @@ import TaxonomySunburst from "../custom/TaxonomySunburst";
 import Link from "next/link";
 import { exploreUrl } from "@/app/helpers/utils";
 import ChartCopyButton from "../ChartCopyButton";
+import Orderlist from "../../Orderlist";
 
 ChartJS.register(LineElement, PointElement, LinearScale, Tooltip, Filler);
 
@@ -111,12 +117,14 @@ export default function DarkTaxaPlot({
 	assignsWithOccs,
 	taxonomiesByName,
 	libsWithSampleById,
+	backbones,
 	totalOrganismQuantity,
 	taxaRanksWithData
 }: {
 	assignsWithOccs: AssignsWithOccs;
 	taxonomiesByName: TaxonomiesByName;
 	libsWithSampleById: LibsWithSampleById;
+	backbones?: TaxonomicBackboneModel["refDb"][];
 	totalOrganismQuantity: number;
 	taxaRanksWithData: TaxonomicRank[];
 }) {
@@ -124,12 +132,24 @@ export default function DarkTaxaPlot({
 	const chartRef = useRef<ChartJS<"doughnut">>(null);
 
 	const [threshold, setThreshold] = useState(DARK_TAXA_DEFAULT_THRESHOLD);
+	const [backboneOrder, setBackboneOrder] = useState(backbones);
 	const [parentRank, setParentRank] = useState(DARK_TAXA_DEFAULT_INNER_RANK);
 	const [childRank, setChildRank] = useState(DARK_TAXA_DEFAULT_OUTER_RANK);
 
+	//if backbones is provided, sort assignments in selected order
+	const sortedAssigns = useMemo(
+		() =>
+			backboneOrder
+				? assignsWithOccs
+						.filter((a) => backboneOrder.find((bb) => bb === a.refDb))
+						.sort((a, b) => backboneOrder.indexOf(a.refDb) - backboneOrder.indexOf(b.refDb))
+				: assignsWithOccs,
+		[backboneOrder, assignsWithOccs]
+	);
+
 	const darkAssignments = useMemo(
-		() => assignsWithOccs.filter((assign) => assign.percent_id == null || assign.percent_id < threshold),
-		[assignsWithOccs, threshold]
+		() => sortedAssigns.filter((assign) => assign.percent_id == null || assign.percent_id < threshold),
+		[sortedAssigns, threshold]
 	);
 
 	const rows = useMemo(() => {
@@ -187,6 +207,12 @@ export default function DarkTaxaPlot({
 	return (
 		<div className="p-6 flex flex-col items-center gap-5">
 			<div className="flex justify-center items-center gap-5">
+				{backbones ? (
+					<Orderlist label="Backbones" list={backbones} listOrder={backboneOrder!} setListOrder={setBackboneOrder} />
+				) : (
+					<></>
+				)}
+
 				<fieldset className="fieldset w-80">
 					<legend className="fieldset-legend">
 						Dark taxa threshold:

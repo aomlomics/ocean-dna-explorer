@@ -1,6 +1,12 @@
 "use client";
 
-import type { LibraryModel, OccurrenceModel, SampleModel } from "@/app/generated/prisma/models";
+import type {
+	AssignmentModel,
+	LibraryModel,
+	OccurrenceModel,
+	SampleModel,
+	TaxonomicBackboneModel
+} from "@/app/generated/prisma/models";
 import { Bar } from "react-chartjs-2";
 import { useMemo, useRef, useState, useTransition } from "react";
 import distinctColors from "distinct-colors";
@@ -19,6 +25,7 @@ import {
 	type TaxonomiesByName
 } from "../wrappers/TaxonomyVisualize";
 import type { TaxonomicRank } from "@/types/globals";
+import Orderlist from "../../Orderlist";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, zoomPlugin);
 
@@ -30,6 +37,7 @@ export default function TaxaBarChart({
 	assignsWithOccs,
 	taxonomiesByName,
 	libsWithSampleById,
+	backbones,
 	sampFields,
 	userDefinedFields,
 	libraryLabels,
@@ -38,6 +46,7 @@ export default function TaxaBarChart({
 	assignsWithOccs: AssignsWithOccs;
 	taxonomiesByName: TaxonomiesByName;
 	libsWithSampleById: LibsWithSampleById;
+	backbones?: TaxonomicBackboneModel["refDb"][];
 	sampFields: string[];
 	userDefinedFields?: Set<string>;
 	libraryLabels: Map<LibraryModel["id"], string>;
@@ -50,6 +59,7 @@ export default function TaxaBarChart({
 	const { textColor } = useDaisyTheme();
 	const gridColor = chroma(textColor).alpha(0.3).hex();
 
+	const [backboneOrder, setBackboneOrder] = useState(backbones);
 	const [rank, setRank] = useState(ABUNDANCE_DEFAULT_RANK);
 	const [metricType, setMetricType] = useState("absolute" as "absolute" | "relative");
 	const [averageBy, setAverageBy] = useState("lib_id");
@@ -58,17 +68,34 @@ export default function TaxaBarChart({
 
 	const [xLabelsFilter, setXLabelsFilter] = useState({} as Record<string, boolean>);
 
+	//if backbones is provided, sort assignments in selected order
+	const sortedAssigns = useMemo(
+		() =>
+			backboneOrder
+				? assignsWithOccs
+						.filter((a) => backboneOrder.find((bb) => bb === a.refDb))
+						.sort((a, b) => backboneOrder.indexOf(a.refDb) - backboneOrder.indexOf(b.refDb))
+				: assignsWithOccs,
+		[backboneOrder, assignsWithOccs]
+	);
+
 	const { taxonomies, taxaColors, xLabels, chartData } = useMemo(() => {
 		//all values of selected rank
-		const rankValues = new Set() as Set<string>;
+		const rankValues = {} as Record<AssignmentModel["taxonomy"], string>;
+		const rankValuesSet = new Set() as Set<string>;
 		//the counts of each rank value per library
 		const libraryRankQuantities = {} as Record<LibraryModel["id"], Record<string, OccurrenceModel["organismQuantity"]>>;
 		//the counts of ALL rank values per library
 		const libraryTotals = {} as Record<LibraryModel["id"], OccurrenceModel["organismQuantity"]>;
 
-		for (const assign of assignsWithOccs) {
-			const rankVal = taxonomiesByName[assign.taxonomy]![rank] ?? "undefined";
-			rankValues.add(rankVal);
+		for (const assign of sortedAssigns) {
+			//use first instance of taxonomy when available
+			let rankVal = rankValues[assign.taxonomy];
+			if (!rankVal) {
+				rankVal = taxonomiesByName[assign.taxonomy]![rank] ?? "undefined";
+				rankValues[assign.taxonomy] = rankVal;
+				rankValuesSet.add(rankVal);
+			}
 
 			for (const occ of assign.Occurrences) {
 				const quantities = (libraryRankQuantities[occ.Library.id] ??= {});
@@ -77,9 +104,8 @@ export default function TaxaBarChart({
 				libraryTotals[occ.Library.id] = (libraryTotals[occ.Library.id] ?? 0) + occ.organismQuantity;
 			}
 		}
-		console.log(libraryRankQuantities);
 
-		const sortedRanks = Array.from(rankValues).sort();
+		const sortedRanks = Array.from(rankValuesSet).sort();
 
 		const uniqueColors = distinctColors({
 			count: sortedRanks.length,
@@ -102,12 +128,14 @@ export default function TaxaBarChart({
 		let labels;
 		let allXLabels;
 		if (averageBy === "lib_id") {
-			const compositeLibIds = Array.from(libraryLabels.values());
+			const compositeLibIds = Array.from(libraryLabels.entries())
+				.filter(([id]) => libraryRankQuantities[id])
+				.map(([, label]) => label);
 			labels = compositeLibIds.filter((l) => !xLabelsFilter[l]);
 			allXLabels = compositeLibIds;
 		} else {
 			//get all unique values for averageBy
-			for (const [id, lib] of libsWithSampleById.entries()) {
+			for (const [id, lib] of libsWithSampleById.entries().filter(([id]) => libraryRankQuantities[id])) {
 				let val: string;
 
 				if (userDefinedFields?.has(averageBy)) {
@@ -201,6 +229,7 @@ export default function TaxaBarChart({
 		assignsWithOccs,
 		taxonomiesByName,
 		libsWithSampleById,
+		backboneOrder,
 		rank,
 		metricType,
 		averageBy,
@@ -208,12 +237,14 @@ export default function TaxaBarChart({
 		xLabelsFilter
 	]);
 
-	const defaultTaxonomiesFilter = useMemo(() => {
-		return Object.fromEntries(taxonomies.slice(DEFAULT_MAX_TAXONOMIES).map((taxon) => [taxon, true])) as Record<
-			string,
-			true
-		>;
-	}, [taxonomies]);
+	const defaultTaxonomiesFilter = useMemo(
+		() =>
+			Object.fromEntries(taxonomies.slice(DEFAULT_MAX_TAXONOMIES).map((taxon) => [taxon, true])) as Record<
+				string,
+				true
+			>,
+		[taxonomies]
+	);
 
 	return (
 		<div className="relative p-6">
@@ -287,6 +318,12 @@ export default function TaxaBarChart({
 			</div>
 
 			<div className="w-full flex justify-center items-center gap-5">
+				{backbones ? (
+					<Orderlist label="Backbones" list={backbones} listOrder={backboneOrder!} setListOrder={setBackboneOrder} />
+				) : (
+					<></>
+				)}
+
 				<div className="flex gap-1">
 					<InfoButton
 						text={`Selecting many ${RankPlurals[rank]} may cause lag. When changing ranks, if more than ${DEFAULT_MAX_TAXONOMIES} values exist, only the first ${DEFAULT_MAX_TAXONOMIES} will default to selected.`}

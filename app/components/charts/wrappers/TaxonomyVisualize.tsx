@@ -6,6 +6,7 @@ import type {
 	LibraryModel,
 	OccurrenceModel,
 	SampleModel,
+	TaxonomicBackboneModel,
 	TaxonomicHierarchyModel
 } from "@/app/generated/prisma/models";
 import { getZodType } from "@/app/helpers/schema";
@@ -59,6 +60,7 @@ const DarkTaxaPlot = dynamic(() => import("../taxonomy/DarkTaxaPlot"), {
 export type AssignsWithOccs = {
 	featureid: AssignmentModel["featureid"];
 	taxonomy: AssignmentModel["taxonomy"];
+	refDb: AssignmentModel["refDb"];
 	percent_id: AssignmentModel["percent_id"];
 	Occurrences: {
 		organismQuantity: OccurrenceModel["organismQuantity"];
@@ -75,7 +77,7 @@ export type TaxonomiesByName = Record<
 	}
 >;
 
-//using a map to maintain the number type on the key
+//uses a map to maintain the number type on the key
 export type LibsWithSampleById = Map<
 	LibraryModel["id"],
 	{
@@ -104,12 +106,14 @@ export default function TaxonomyVisualize({
 	assignsWithOccs,
 	taxonomiesByName,
 	libsWithSampleById,
+	backbones,
 	pathnamePrefix,
 	loading
 }: {
 	assignsWithOccs: AssignsWithOccs;
 	taxonomiesByName: TaxonomiesByName;
 	libsWithSampleById: LibsWithSampleById;
+	backbones?: TaxonomicBackboneModel["refDb"][];
 	pathnamePrefix?: string;
 	loading?: boolean;
 }) {
@@ -366,6 +370,7 @@ export default function TaxonomyVisualize({
 						assignsWithOccs={assignsWithOccs}
 						taxonomiesByName={taxonomiesByName}
 						libsWithSampleById={sortedLibraries}
+						backbones={backbones}
 						sampFields={sampFields}
 						userDefinedFields={userDefinedFields}
 						libraryLabels={libraryLabels}
@@ -384,6 +389,7 @@ export default function TaxonomyVisualize({
 						assignsWithOccs={assignsWithOccs}
 						taxonomiesByName={taxonomiesByName}
 						libsWithSampleById={libsWithSampleById}
+						backbones={backbones}
 						sampFields={sampFields}
 						sampNumericFields={Array.from(sampNumericFields)}
 						userDefinedFields={userDefinedFields}
@@ -402,6 +408,7 @@ export default function TaxonomyVisualize({
 						assignsWithOccs={assignsWithOccs}
 						taxonomiesByName={taxonomiesByName}
 						taxaRanksWithData={taxaRanksWithData}
+						backbones={backbones}
 					/>
 				)
 			) : (
@@ -416,6 +423,7 @@ export default function TaxonomyVisualize({
 						assignsWithOccs={assignsWithOccs}
 						taxonomiesByName={taxonomiesByName}
 						libsWithSampleById={libsWithSampleById}
+						backbones={backbones}
 						taxaRanksWithData={taxaRanksWithData}
 					/>
 				)
@@ -431,6 +439,7 @@ export default function TaxonomyVisualize({
 						assignsWithOccs={assignsWithOccs}
 						taxonomiesByName={taxonomiesByName}
 						libsWithSampleById={libsWithSampleById}
+						backbones={backbones}
 						sampleLabels={sampleLabels}
 						taxaRanksWithData={taxaRanksWithData}
 					/>
@@ -449,6 +458,7 @@ export default function TaxonomyVisualize({
 								assignsWithOccs={assignsWithOccs}
 								taxonomiesByName={taxonomiesByName}
 								taxaRanksWithData={taxaRanksWithData}
+								backbones={backbones}
 							/>
 						)
 					) : (
@@ -462,6 +472,7 @@ export default function TaxonomyVisualize({
 								assignsWithOccs={assignsWithOccs}
 								taxonomiesByName={taxonomiesByName}
 								taxaRanksWithData={taxaRanksWithData}
+								backbones={backbones}
 							/>
 						)
 					) : (
@@ -475,6 +486,7 @@ export default function TaxonomyVisualize({
 								assignsWithOccs={assignsWithOccs}
 								taxonomiesByName={taxonomiesByName}
 								taxaRanksWithData={taxaRanksWithData}
+								backbones={backbones}
 							/>
 						)
 					) : (
@@ -494,6 +506,7 @@ export default function TaxonomyVisualize({
 				// 			assignsWithOccs={assignsWithOccs}
 				// 			taxonomiesByName={taxonomiesByName}
 				// 			libsWithSampleById={libsWithSampleById}
+				// 			backbones={backbones}
 				// 			totalOrganismQuantity={totalOrganismQuantity}
 				// 			taxaRanksWithData={taxaRanksWithData}
 				// 		/>
