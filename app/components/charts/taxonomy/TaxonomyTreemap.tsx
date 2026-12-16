@@ -130,7 +130,7 @@ export default function TaxonomyTreemap({
 					<></>
 				)}
 
-				<fieldset className="fieldset">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Large (outer) boxes:</legend>
 
 					<select
@@ -155,7 +155,7 @@ export default function TaxonomyTreemap({
 					</select>
 				</fieldset>
 
-				<fieldset className="fieldset">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Small (inner) boxes:</legend>
 
 					<select value={childRank} onChange={(e) => setChildRank(e.target.value as TaxonomicRank)} className="select">

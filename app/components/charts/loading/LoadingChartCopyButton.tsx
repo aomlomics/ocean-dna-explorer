@@ -1,6 +1,6 @@
 export default function LoadingChartCopyButton({ className }: { className?: string }) {
 	return (
-		<button className={`btn mt-7 relative flex justify-center${className ? " " + className : ""}`} disabled>
+		<button className={`btn relative flex justify-center${className ? " " + className : ""}`} disabled>
 			<svg
 				xmlns="http://www.w3.org/2000/svg"
 				width="16"

@@ -9,22 +9,28 @@ import LoadingChartCopyButton from "../LoadingChartCopyButton";
 export default function LoadingSampleTaxaAbundance() {
 	return (
 		<div className="relative p-6">
-			<div className="w-full flex justify-center items-center gap-5">
-				<fieldset className="fieldset">
+			<div className="w-full flex justify-center items-end gap-5">
+				<div className="dropdown dropdown-end">
+					<button className="btn" disabled>
+						0/0 Backbones
+					</button>
+				</div>
+
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Taxonomic Rank:</legend>
 					<select className="select" disabled>
 						<option>{ABUNDANCE_DEFAULT_RANK}</option>
 					</select>
 				</fieldset>
 
-				<fieldset className="fieldset">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Taxonomic Value:</legend>
 					<select className="select" disabled>
 						<option>...</option>
 					</select>
 				</fieldset>
 
-				<fieldset className="fieldset">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend w-full flex justify-between gap-2">
 						<span>X-Axis:</span>
 						<label className="label select-none">
@@ -37,14 +43,14 @@ export default function LoadingSampleTaxaAbundance() {
 					</select>
 				</fieldset>
 
-				<fieldset className="fieldset">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Color points by:</legend>
 					<select className="select" disabled>
 						<option>{SAMPLE_ABUNDANCE_DEFAULT_LEGEND_FIELD}</option>
 					</select>
 				</fieldset>
 
-				<button className="btn mt-7" disabled>
+				<button className="btn" disabled>
 					Reset Zoom
 				</button>
 

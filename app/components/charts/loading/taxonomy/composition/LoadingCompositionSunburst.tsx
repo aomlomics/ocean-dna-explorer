@@ -11,7 +11,13 @@ export default function LoadingCompositionSunburst() {
 	return (
 		<div className="relative p-6">
 			<div className="w-full flex flex-wrap justify-center items-end gap-5 mb-4">
-				<fieldset className="fieldset">
+				<div className="dropdown dropdown-end">
+					<button className="btn" disabled>
+						0/0 Backbones
+					</button>
+				</div>
+
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Inner ring:</legend>
 
 					<select className="select" disabled>
@@ -19,7 +25,7 @@ export default function LoadingCompositionSunburst() {
 					</select>
 				</fieldset>
 
-				<fieldset className="fieldset">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Outer ring:</legend>
 
 					<select className="select" disabled>

@@ -102,6 +102,8 @@ export const DARK_TAXA_DEFAULT_THRESHOLD = 90;
 export const DARK_TAXA_DEFAULT_INNER_RANK = "kingdom" as TaxonomicRank;
 export const DARK_TAXA_DEFAULT_OUTER_RANK = "phylum" as TaxonomicRank;
 
+const DEFAULT_PAGE = "abundance";
+
 export default function TaxonomyVisualize({
 	assignsWithOccs,
 	taxonomiesByName,
@@ -118,7 +120,7 @@ export default function TaxonomyVisualize({
 	loading?: boolean;
 }) {
 	const searchParams = useSearchParams();
-	const [tab, setTab] = useState(["abundance"]);
+	const [tab, setTab] = useState([DEFAULT_PAGE]);
 
 	const {
 		sampFields,
@@ -313,7 +315,7 @@ export default function TaxonomyVisualize({
 			return (
 				<Link
 					key={route}
-					className={`btn ${page[i] === route ? "btn-primary text-primary-content" : "text-base-content"}`}
+					className={`btn ${(TAXONOMY_VISUALIZE_TABS[page[i]!] ? page[i] === route : route === DEFAULT_PAGE) ? "btn-primary text-primary-content" : "text-base-content"}`}
 					href={`${pathnamePrefix}?chart=${clickPath.join(",")}${newParams.size ? "&" + newParams.toString() : ""}`}
 				>
 					{t.title}
@@ -337,7 +339,8 @@ export default function TaxonomyVisualize({
 	//base tabs
 	const tabRows: ReactNode[][] = [Object.entries(TAXONOMY_VISUALIZE_TABS).map(([route, t]) => getTab(route, t, 0))];
 
-	const currentTab = page ?? tab;
+	let currentTab = page ?? tab;
+	if (!TAXONOMY_VISUALIZE_TABS[currentTab[0]!]) currentTab = [DEFAULT_PAGE];
 
 	//show nested tabs if they exist for currently selected tab
 	let curr = TAXONOMY_VISUALIZE_TABS[currentTab[0]!]!;
@@ -497,24 +500,22 @@ export default function TaxonomyVisualize({
 				<></>
 			)}
 
-			{
-				// currentTab[0] === "darkTaxa" ? (
-				// 	loading ? (
-				// 		<LoadingDarkTaxaPlot />
-				// 	) : (
-				// 		<DarkTaxaPlot
-				// 			assignsWithOccs={assignsWithOccs}
-				// 			taxonomiesByName={taxonomiesByName}
-				// 			libsWithSampleById={libsWithSampleById}
-				// 			backbones={backbones}
-				// 			totalOrganismQuantity={totalOrganismQuantity}
-				// 			taxaRanksWithData={taxaRanksWithData}
-				// 		/>
-				// 	)
-				// ) : (
-				// 	<></>
-				// )
-			}
+			{currentTab[0] === "darkTaxa" ? (
+				loading ? (
+					<LoadingDarkTaxaPlot />
+				) : (
+					<DarkTaxaPlot
+						assignsWithOccs={assignsWithOccs}
+						taxonomiesByName={taxonomiesByName}
+						libsWithSampleById={libsWithSampleById}
+						backbones={backbones}
+						totalOrganismQuantity={totalOrganismQuantity}
+						taxaRanksWithData={taxaRanksWithData}
+					/>
+				)
+			) : (
+				<></>
+			)}
 		</>
 	);
 }

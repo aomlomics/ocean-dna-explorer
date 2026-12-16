@@ -24,8 +24,6 @@ export default function Orderlist({
 	//state variable to track the order regardless of if the item is disabled or not
 	const [listOrderAll, setListOrderAll] = useState(list);
 
-	useEffect(() => console.log(listOrder), [listOrder]);
-
 	return (
 		<div className={`dropdown dropdown-end ${className ?? ""}`}>
 			<button tabIndex={0} className={`btn text-nowrap ${buttonClassName}`} disabled={disabled}>

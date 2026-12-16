@@ -5,8 +5,14 @@ import LoadingChart from "../../LoadingChart";
 export default function LoadingCompositionBarChart() {
 	return (
 		<div className="relative p-6">
-			<div className="w-full flex justify-center items-center gap-5 mb-4">
-				<fieldset className="fieldset">
+			<div className="w-full flex justify-center items-end gap-5 mb-4">
+				<div className="dropdown dropdown-end">
+					<button className="btn" disabled>
+						0/0 Backbones
+					</button>
+				</div>
+
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Taxonomic Rank:</legend>
 
 					<select className="select" disabled>

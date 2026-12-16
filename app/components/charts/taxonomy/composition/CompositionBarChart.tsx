@@ -72,14 +72,14 @@ export default function CompositionBarChart({
 
 	return (
 		<div className="relative p-6">
-			<div className="w-full flex justify-center items-center gap-5 mb-4">
+			<div className="w-full flex justify-center items-end gap-5 mb-4">
 				{backbones ? (
 					<Orderlist label="Backbones" list={backbones} listOrder={backboneOrder!} setListOrder={setBackboneOrder} />
 				) : (
 					<></>
 				)}
 
-				<fieldset className="fieldset">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Taxonomic Rank:</legend>
 
 					<select value={rank} onChange={(e) => setRank(e.target.value as TaxonomicRank)} className="select">

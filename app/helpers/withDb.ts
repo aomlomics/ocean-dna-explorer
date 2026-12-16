@@ -43,7 +43,7 @@ export async function validateBlobs(urls: BlobFileModel["url"][]) {
 					}
 				}));
 
-				//retry after 1/5 of a second
+				//retry after 1/2 of a second
 				if (!found) {
 					await new Promise((resolve) => setTimeout(resolve, 500));
 				}

@@ -248,8 +248,8 @@ export default function TaxaBarChart({
 
 	return (
 		<div className="relative p-6">
-			<div className="w-full flex justify-center items-center gap-5 mb-2">
-				<fieldset className="fieldset">
+			<div className="w-full flex justify-center items-end gap-5 mb-2">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Taxonomic Rank:</legend>
 					<select
 						value={rank}
@@ -267,7 +267,7 @@ export default function TaxaBarChart({
 					</select>
 				</fieldset>
 
-				<fieldset className="fieldset">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Display as:</legend>
 					<select
 						value={metricType}
@@ -284,7 +284,7 @@ export default function TaxaBarChart({
 					</select>
 				</fieldset>
 
-				<fieldset className="fieldset">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Average by:</legend>
 					<select
 						value={averageBy}
@@ -310,7 +310,7 @@ export default function TaxaBarChart({
 					</select>
 				</fieldset>
 
-				<button className="btn mt-7" onClick={() => ref.current?.resetZoom()} disabled={loading}>
+				<button className="btn" onClick={() => ref.current?.resetZoom()} disabled={loading}>
 					Reset Zoom
 				</button>
 

@@ -266,14 +266,14 @@ export default function SampleTaxaAbundance({
 
 	return (
 		<div className="relative p-6">
-			<div className="w-full flex justify-center items-center gap-5">
+			<div className="w-full flex justify-center items-end gap-5">
 				{backbones ? (
 					<Orderlist label="Backbones" list={backbones} listOrder={backboneOrder!} setListOrder={setBackboneOrder} />
 				) : (
 					<></>
 				)}
 
-				<fieldset className="fieldset">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Taxonomic Rank:</legend>
 					<select
 						value={abundanceRank}
@@ -287,7 +287,7 @@ export default function SampleTaxaAbundance({
 					</select>
 				</fieldset>
 
-				<fieldset className="fieldset">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Taxonomic Value:</legend>
 					<select
 						value={abundanceValue}
@@ -308,7 +308,7 @@ export default function SampleTaxaAbundance({
 					</select>
 				</fieldset>
 
-				<fieldset className="fieldset">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend w-full flex justify-between gap-2">
 						<span>X-Axis:</span>
 						<label className="label select-none">
@@ -339,7 +339,7 @@ export default function SampleTaxaAbundance({
 					</select>
 				</fieldset>
 
-				<fieldset className="fieldset">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Color points by:</legend>
 					<select
 						value={legendField}
@@ -358,7 +358,7 @@ export default function SampleTaxaAbundance({
 					</select>
 				</fieldset>
 
-				<button className="btn mt-7" onClick={() => ref.current?.resetZoom()} disabled={loading}>
+				<button className="btn" onClick={() => ref.current?.resetZoom()} disabled={loading}>
 					Reset Zoom
 				</button>
 

@@ -15,11 +15,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prismaImages } from "@/app/helpers/prismaImages";
 import type { ImageWithRelations } from "@/prismaImages/generated/zod";
-import type {
-	TaxonomySpotlightModel,
-	AnalysisModel,
-	TaxonomicHierarchyModel
-} from "@/app/generated/prisma/models";
+import type { TaxonomySpotlightModel, AnalysisModel, TaxonomicHierarchyModel } from "@/app/generated/prisma/models";
 import { cookies } from "next/headers";
 import DisableTrustedMode from "@/app/components/explore/DisableTrustedMode";
 import HierarchyDisplay from "@/app/components/explore/HierarchyDisplay";

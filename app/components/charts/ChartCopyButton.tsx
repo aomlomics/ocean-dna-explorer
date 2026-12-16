@@ -18,7 +18,7 @@ export default function ChartCopyButton({
 
 	return (
 		<button
-			className={`btn mt-7 relative flex justify-center ${copied ? "btn-success" : ""}${className ? " " + className : ""}`}
+			className={`btn relative flex justify-center ${copied ? "btn-success" : ""}${className ? " " + className : ""}`}
 			onClick={() => {
 				if (ref.current) {
 					try {

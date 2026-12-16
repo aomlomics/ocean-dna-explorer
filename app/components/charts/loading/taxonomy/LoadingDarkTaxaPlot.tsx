@@ -8,8 +8,14 @@ import LoadingSunburst from "../LoadingSunburst";
 export default function LoadingDarkTaxaPlot() {
 	return (
 		<div className="relative p-6 flex flex-col items-center gap-5">
-			<div className="flex justify-center items-center gap-5">
-				<fieldset className="fieldset w-80">
+			<div className="flex justify-center items-end gap-5">
+				<div className="dropdown dropdown-end">
+					<button className="btn" disabled>
+						0/0 Backbones
+					</button>
+				</div>
+
+				<fieldset className="fieldset w-80 p-0">
 					<legend className="fieldset-legend">
 						Dark taxa threshold:
 						<label className="input input-sm px-2 w-15">
@@ -28,7 +34,7 @@ export default function LoadingDarkTaxaPlot() {
 					</div>
 				</fieldset>
 
-				<fieldset className="fieldset">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Inner ring:</legend>
 
 					<select className="select" disabled>
@@ -36,7 +42,7 @@ export default function LoadingDarkTaxaPlot() {
 					</select>
 				</fieldset>
 
-				<fieldset className="fieldset">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Outer ring:</legend>
 
 					<select className="select" disabled>

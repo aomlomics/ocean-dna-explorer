@@ -29,10 +29,10 @@ export const TAXONOMY_VISUALIZE_TABS = {
 				title: "Sunburst"
 			}
 		}
-	},
-	darkTaxa: {
-		title: "Dark Taxa"
 	}
+	// darkTaxa: {
+	// 	title: "Dark Taxa"
+	// }
 } as TaxonomyVisualizeTabs;
 
 let curr = Object.entries(TAXONOMY_VISUALIZE_TABS)[0]!;

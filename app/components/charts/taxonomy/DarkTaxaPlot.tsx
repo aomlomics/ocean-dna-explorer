@@ -206,14 +206,14 @@ export default function DarkTaxaPlot({
 
 	return (
 		<div className="p-6 flex flex-col items-center gap-5">
-			<div className="flex justify-center items-center gap-5">
+			<div className="flex justify-center items-end gap-5">
 				{backbones ? (
 					<Orderlist label="Backbones" list={backbones} listOrder={backboneOrder!} setListOrder={setBackboneOrder} />
 				) : (
 					<></>
 				)}
 
-				<fieldset className="fieldset w-80">
+				<fieldset className="fieldset w-80 p-0">
 					<legend className="fieldset-legend">
 						Dark taxa threshold:
 						<label className="input input-sm px-2 w-15">
@@ -247,7 +247,7 @@ export default function DarkTaxaPlot({
 					</div>
 				</fieldset>
 
-				<fieldset className="fieldset">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Inner ring:</legend>
 					<select
 						value={parentRank}
@@ -268,7 +268,7 @@ export default function DarkTaxaPlot({
 					</select>
 				</fieldset>
 
-				<fieldset className="fieldset">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Outer ring:</legend>
 					<select value={childRank} onChange={(e) => setChildRank(e.target.value as TaxonomicRank)} className="select">
 						{taxaRanksWithData.slice(taxaRanksWithData.indexOf(parentRank) + 1).map((r) => (

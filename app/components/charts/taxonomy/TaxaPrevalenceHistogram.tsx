@@ -105,7 +105,7 @@ export default function TaxaPrevalenceHistogram({
 					<></>
 				)}
 
-				<fieldset className="fieldset">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Taxonomic Rank:</legend>
 
 					<select value={rank} onChange={(e) => setRank(e.target.value as TaxonomicRank)} className="select">

@@ -44,14 +44,14 @@ export default function CompositionSunburst({
 
 	return (
 		<div className="flex flex-col items-center">
-			<div className="w-full flex justify-center items-center gap-5 mb-4">
+			<div className="w-full flex justify-center items-end gap-5 mb-4">
 				{backbones ? (
 					<Orderlist label="Backbones" list={backbones} listOrder={backboneOrder!} setListOrder={setBackboneOrder} />
 				) : (
 					<></>
 				)}
 
-				<fieldset className="fieldset">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Inner ring:</legend>
 
 					<select
@@ -76,7 +76,7 @@ export default function CompositionSunburst({
 					</select>
 				</fieldset>
 
-				<fieldset className="fieldset">
+				<fieldset className="fieldset p-0">
 					<legend className="fieldset-legend">Outer ring:</legend>
 
 					<select value={childRank} onChange={(e) => setChildRank(e.target.value as TaxonomicRank)} className="select">
