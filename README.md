@@ -1,5 +1,9 @@
 ![Ocean DNA Explorer Banner](public/images/banner_ode.png)
 
+[![DOI](https://zenodo.org/badge/xxx.svg)](https://zenodo.org/badge/latestdoi/xxx)
+
+Concept DOI: [10.5281/zenodo.xxx](https://doi.org/10.5281/zenodo.xxx)
+
 ## Development Workflow
 
 For feature requests, please raise a GitHub issue. To propose a change:
