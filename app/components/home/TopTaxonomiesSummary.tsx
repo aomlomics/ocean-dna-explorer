@@ -17,30 +17,18 @@ type KingdomSection = {
 };
 
 async function getPhylaByKingdom(kingdom: string, take: number = 8): Promise<PhylumData[]> {
-	const taxonomiesInKingdom = await trustedPrisma.taxonomy.findMany({
-		where: { kingdom },
-		select: { taxonomy: true, phylum: true }
-	});
-
-	const taxonomyMap = new Map(taxonomiesInKingdom.map((t) => [t.taxonomy, t.phylum]));
-	const taxonomyStrings = Array.from(taxonomyMap.keys());
-
-	const phylaData = await trustedPrisma.assignment.groupBy({
-		by: ["taxonomy"],
-		where: {
-			taxonomy: { in: taxonomyStrings }
-		},
-		_count: { taxonomy: true },
-		orderBy: { _count: { taxonomy: "desc" } },
-		take: 1000
+	// depending on the backbone, Eukaryota/Bacteria/Archaea can be stored as kingdom, domain, or superkingdom
+	const hierarchiesInKingdom = await trustedPrisma.taxonomicHierarchy.findMany({
+		where: { OR: [{ kingdom }, { domain: kingdom }, { superkingdom: kingdom }] },
+		// count each hierarchy's assignments in the same query instead of a separate groupBy
+		select: { phylum: true, _count: { select: { Assignments: true } } }
 	});
 
 	const phylumMap = new Map<string, number>();
 
-	for (const row of phylaData) {
-		const phylum = taxonomyMap.get(row.taxonomy);
-		if (phylum) {
-			phylumMap.set(phylum, (phylumMap.get(phylum) ?? 0) + row._count.taxonomy);
+	for (const row of hierarchiesInKingdom) {
+		if (row.phylum) {
+			phylumMap.set(row.phylum, (phylumMap.get(row.phylum) ?? 0) + row._count.Assignments);
 		}
 	}
 
@@ -173,7 +161,7 @@ function KingdomCard({ section }: { section: KingdomSection }) {
 							section.phyla.map((p, idx) => (
 								<li key={p.phylum}>
 									<Link
-										href={`/explore/taxonomy?phylum=${p.phylum}`}
+										href={`/explore/taxonomicHierarchy?phylum=${p.phylum}`}
 										className="flex items-center justify-between text-sm px-1 py-1.5 rounded-md hover:bg-base-200/40 transition-colors group"
 									>
 										<span className="flex items-center gap-2 min-w-0">
