@@ -1,8 +1,9 @@
-import type { TaxonomyModel } from "@/app/generated/prisma/models/Taxonomy";
+import type { TaxonomicHierarchyModel } from "@/app/generated/prisma/models";
 import ThemeAwarePhyloPic from "./ThemeAwarePhyloPic";
 import { matchGbifForPhylopic } from "./matchGbifForPhylopic";
 
-export default async function PhyloPic({ taxonomy }: { taxonomy: TaxonomyModel }) {
+// callers already pass a hierarchy, so the type now says that too
+export default async function PhyloPic({ taxonomy }: { taxonomy: TaxonomicHierarchyModel }) {
 	let gbifResponse;
 
 	const matched = await matchGbifForPhylopic(taxonomy);

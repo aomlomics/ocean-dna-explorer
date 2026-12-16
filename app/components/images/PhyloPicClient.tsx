@@ -1,6 +1,6 @@
 "use client";
 
-import type { TaxonomyModel } from "@/app/generated/prisma/models/Taxonomy";
+import type { TaxonomicHierarchyModel } from "@/app/generated/prisma/models";
 import { limitPhyloPic } from "@/app/helpers/limitedFetch";
 import { useEffect, useState } from "react";
 import ThemeAwarePhyloPic from "./ThemeAwarePhyloPic";
@@ -12,7 +12,8 @@ export default function PhyloPicClient({
 	taxonomy,
 	tooltipClassName
 }: {
-	taxonomy: TaxonomyModel;
+	// callers already pass a hierarchy, so the type now says that too
+	taxonomy: TaxonomicHierarchyModel;
 	tooltipClassName?: string;
 }) {
 	const [loading, setLoading] = useState(false);

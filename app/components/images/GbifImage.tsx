@@ -1,6 +1,6 @@
 "use client";
 
-import type { TaxonomyModel } from "@/app/generated/prisma/models/Taxonomy";
+import type { TaxonomicHierarchyModel } from "@/app/generated/prisma/models";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import type { GbifImagePayload } from "./GbifClient";
@@ -10,7 +10,8 @@ import ImagePreviewModal from "../ImagePreviewModal";
 
 type GbifImageProps = {
 	taxonKey: number | string;
-	taxonomy: TaxonomyModel;
+	// hierarchy (not Taxonomy) because PhyloPicClient needs the rank columns
+	taxonomy: TaxonomicHierarchyModel;
 	altText: string;
 	className?: string;
 	/** When false, no PhyloPic duplicate if GBIF has no photo (parent already shows PhyloPic). Default true (e.g. explore grid). */

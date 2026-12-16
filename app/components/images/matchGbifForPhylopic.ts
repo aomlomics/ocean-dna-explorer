@@ -1,10 +1,10 @@
-import type { TaxonomyModel } from "@/app/generated/prisma/models/Taxonomy";
+import type { TaxonomicHierarchyModel } from "@/app/generated/prisma/models";
 import { limitGbif } from "@/app/helpers/limitedFetch";
 import { RanksBySpecificity } from "@/types/objects";
 
 /**
  * GBIF backbone match used by PhyloPicClient + taxonomy page (species suggest + rank filter).
- * Rank values from Opal often use underscores or spaces; we normalize for GBIF suggest like the pre-PhyloPic server path.
+ * Rank values are already cleaned on submission, so they go to GBIF suggest as-is.
  */
 export type GbifPhylopicMatch = {
 	record: Record<string, unknown>;
@@ -31,7 +31,7 @@ function normName(s: string): string {
 }
 
 /**
- * Opal rank field is usable for GBIF suggest (letters, digits, underscore, space, period, hyphen).
+ * ODE rank field is usable for GBIF suggest (letters, digits, underscore, space, period, hyphen).
  */
 function isPlausibleRankValue(raw: string): boolean {
 	return /^[a-zA-Z0-9][a-zA-Z0-9_\s.'-]*$/i.test(raw);
@@ -83,7 +83,8 @@ function pickAcceptedForRank(
 
 const matchCache = new Map<string, Promise<GbifPhylopicMatch | null>>();
 
-export function matchGbifForPhylopic(taxonomy: TaxonomyModel): Promise<GbifPhylopicMatch | null> {
+// takes a hierarchy because the rank columns moved off Taxonomy
+export function matchGbifForPhylopic(taxonomy: TaxonomicHierarchyModel): Promise<GbifPhylopicMatch | null> {
 	const key = taxonomy.taxonomy;
 	const cached = matchCache.get(key);
 	if (cached) return cached;
@@ -93,7 +94,7 @@ export function matchGbifForPhylopic(taxonomy: TaxonomyModel): Promise<GbifPhylo
 	return pending;
 }
 
-async function matchGbifForPhylopicUncached(taxonomy: TaxonomyModel): Promise<GbifPhylopicMatch | null> {
+async function matchGbifForPhylopicUncached(taxonomy: TaxonomicHierarchyModel): Promise<GbifPhylopicMatch | null> {
 	let gbifTaxonomy: Record<string, any> | undefined;
 	let rankMatched = "";
 
@@ -102,7 +103,8 @@ async function matchGbifForPhylopicUncached(taxonomy: TaxonomyModel): Promise<Gb
 			const rawRank = taxonomy[rank]?.toString().trim();
 			if (!rawRank || !isPlausibleRankValue(rawRank)) continue;
 
-			const suggestQuery = rawRank.replace(/_/g, " ").replace(/\s+/g, " ").trim();
+			// rank values are already cleaned, so no underscore replacing needed
+			const suggestQuery = rawRank;
 			const gbifTaxaRes = await limitGbif(() =>
 				fetch(`https://api.gbif.org/v1/species/suggest?q=${encodeURIComponent(suggestQuery)}`)
 			);

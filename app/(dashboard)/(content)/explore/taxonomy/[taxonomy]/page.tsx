@@ -17,7 +17,6 @@ import { prismaImages } from "@/app/helpers/prismaImages";
 import type { ImageWithRelations } from "@/prismaImages/generated/zod";
 import type {
 	TaxonomySpotlightModel,
-	TaxonomyModel,
 	AnalysisModel,
 	TaxonomicHierarchyModel
 } from "@/app/generated/prisma/models";
@@ -240,7 +239,8 @@ export default async function TaxonomyPage({ params }: { params: Promise<{ taxon
 			<div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 				<div className="bg-base-200 rounded-lg p-5 shadow-sm h-full">
 					<TaxonomyVisualToggle
-						taxonomy={dbTaxonomy as unknown as TaxonomyModel}
+						// same hierarchy the server-side PhyloPic lookup uses, so the client fallback matches it
+						taxonomy={mostCommonHierarchy}
 						mediaTaxonKey={pageGbif?.mediaTaxonKey ?? null}
 						databaseRankKey={mostSpecificRank}
 						phyloPicUrl={phyloPic?.imageUrl ?? null}

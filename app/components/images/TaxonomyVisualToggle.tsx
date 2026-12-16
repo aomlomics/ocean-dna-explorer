@@ -10,7 +10,7 @@ import GbifImage from "./GbifImage";
 import PhyloPicClient from "./PhyloPicClient";
 import ThemeAwarePhyloPic from "./ThemeAwarePhyloPic";
 import type { TaxonomicRank } from "@/types/globals";
-import type { TaxonomySpotlightModel, TaxonomyModel } from "@/app/generated/prisma/models";
+import type { TaxonomySpotlightModel, TaxonomicHierarchyModel } from "@/app/generated/prisma/models";
 import type { ImageWithRelations } from "@/prismaImages/generated/zod";
 import Image from "next/image";
 import Modal from "../Modal";
@@ -26,7 +26,8 @@ function rankAllowsGbifPhoto(rankKey: TaxonomicRank | null | undefined): boolean
 }
 
 type TaxonomyVisualToggleProps = {
-	taxonomy: TaxonomyModel;
+	// hierarchy (not Taxonomy) because PhyloPicClient needs the rank columns
+	taxonomy: TaxonomicHierarchyModel;
 	/** When null, only PhyloPic is shown (no GBIF photo mode). */
 	mediaTaxonKey: number | null;
 	/** Finest populated rank key on the taxonomy row; GBIF photo is disabled above family. */
