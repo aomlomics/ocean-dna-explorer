@@ -2,12 +2,12 @@
 
 import Image from "next/image";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { TaxonomyModel } from "@/app/generated/prisma/models/Taxonomy";
+import type { TaxonomicHierarchyModel } from "@/app/generated/prisma/models";
 import { ProjectIcon, TrustedIcon, UntrustedIcon } from "@/app/components/icons";
 import ThemeAwarePhyloPic from "@/app/components/images/ThemeAwarePhyloPic";
 import { matchGbifForPhylopic } from "@/app/components/images/matchGbifForPhylopic";
 import DynamicMap from "@/app/components/map/DynamicMap";
-import { RanksBySpecificity } from "@/types/objects";
+import { RanksBySpecificity, TaxonomicRanks } from "@/types/objects";
 import { AnimatePresence, motion, type Transition } from "framer-motion";
 import type { ProjectBundle } from "./showcaseData";
 import { TrustedLabel } from "@/app/components/header/TrustedToggle";
@@ -81,7 +81,7 @@ const IUCN_CLASS: Record<IucnCategoryId, string> = {
 
 type ActiveGridTaxonomy = {
 	id: number;
-	taxonomy: TaxonomyModel;
+	taxonomy: TaxonomicHierarchyModel;
 	scientificName: string;
 	taxonomyPath: string;
 	commonName: string | null;
@@ -174,23 +174,22 @@ function trimCommonName(commonName: string | null, scientificName: string) {
 }
 
 // Builds a semicolon-free breadcrumb from the individual rank columns.
-function formatTaxonomyPath(t: TaxonomyModel): string {
-	const ranks = [t.kingdom, t.phylum, t.class, t.order, t.family, t.genus, t.species].filter(
+// uses every rank the backbone filled in, not just the main 7
+function formatTaxonomyPath(t: TaxonomicHierarchyModel): string {
+	const ranks = TaxonomicRanks.map((rank) => t[rank]).filter(
 		(v): v is string => typeof v === "string" && v.trim().length > 0
 	);
 	return ranks.join("  ›  ");
 }
 
 // Picks the most specific known name for display.
-function mostSpecificName(t: TaxonomyModel): string {
-	for (const rank of RanksBySpecificity) {
-		const value = t[rank]?.toString().trim();
-		if (value) return value.replace(/_/g, " ");
-	}
-	return t.taxonomy.split(";").pop()?.replace(/_/g, " ") ?? t.taxonomy;
+// rank values are already cleaned, so no underscore replacing needed
+function mostSpecificName(t: TaxonomicHierarchyModel): string {
+	const rank = RanksBySpecificity.find((rank) => t[rank]);
+	return rank ? t[rank]! : t.taxonomy;
 }
 
-async function fetchTaxonomyMeta(taxonomy: TaxonomyModel): Promise<TaxonomyCardMeta | null> {
+async function fetchTaxonomyMeta(taxonomy: TaxonomicHierarchyModel): Promise<TaxonomyCardMeta | null> {
 	const cacheKey = taxonomy.taxonomy;
 	if (taxonomyMetaCache.has(cacheKey)) return taxonomyMetaCache.get(cacheKey) ?? null;
 	const inFlight = taxonomyMetaInFlight.get(cacheKey);
@@ -297,7 +296,7 @@ async function fetchTaxonomyMeta(taxonomy: TaxonomyModel): Promise<TaxonomyCardM
 	return resolved;
 }
 
-function buildFallbackTaxonomyMeta(taxonomy: TaxonomyModel): TaxonomyCardMeta {
+function buildFallbackTaxonomyMeta(taxonomy: TaxonomicHierarchyModel): TaxonomyCardMeta {
 	const scientificName = mostSpecificName(taxonomy);
 	return {
 		taxonomy,

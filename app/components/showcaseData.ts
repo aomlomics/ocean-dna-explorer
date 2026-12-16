@@ -1,5 +1,5 @@
 import { prisma } from "@/app/helpers/prisma";
-import type { TaxonomyModel } from "@/app/generated/prisma/models/Taxonomy";
+import type { TaxonomicHierarchyModel } from "@/app/generated/prisma/models";
 
 // How many projects to cycle through, and how many taxa to pull per project.
 // Keeping these modest so the query stays cheap and the tour feels varied.
@@ -20,7 +20,7 @@ export type ProjectBundle = {
 	assay_type: string;
 	projectDescription: string | null;
 	imageFileUrl_ODE: string | null;
-	taxonomies: TaxonomyModel[];
+	taxonomies: TaxonomicHierarchyModel[];
 	samples: {
 		samp_name: string;
 		decimalLatitude: number | null;
@@ -135,8 +135,9 @@ export async function getTourShowcaseProjects(options?: {
 				select: {
 					Assignments: {
 						take: ASSIGNMENTS_PER_ANALYSIS,
+						// the hierarchy has the rank columns, Taxonomy doesn't anymore
 						select: {
-							Taxonomy: true
+							TaxonomicHierarchy: true
 						}
 					}
 				}
@@ -145,11 +146,12 @@ export async function getTourShowcaseProjects(options?: {
 	});
 
 	const bundles: ProjectBundle[] = projects.map((p) => {
-		const uniqueTaxa = new Map<string, TaxonomyModel>();
+		// one card per taxonomy string, even if multiple backbones classified it
+		const uniqueTaxa = new Map<string, TaxonomicHierarchyModel>();
 		for (const analysis of p.Analyses) {
 			for (const assignment of analysis.Assignments) {
-				if (!uniqueTaxa.has(assignment.Taxonomy.taxonomy)) {
-					uniqueTaxa.set(assignment.Taxonomy.taxonomy, assignment.Taxonomy);
+				if (!uniqueTaxa.has(assignment.TaxonomicHierarchy.taxonomy)) {
+					uniqueTaxa.set(assignment.TaxonomicHierarchy.taxonomy, assignment.TaxonomicHierarchy);
 				}
 			}
 		}
