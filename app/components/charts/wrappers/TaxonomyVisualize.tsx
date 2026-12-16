@@ -297,6 +297,11 @@ export default function TaxonomyVisualize({
 	const page = pathnamePrefix ? newParams.get("chart")?.split(",") : undefined;
 	newParams.delete("chart");
 
+	let currentTab = page ?? tab;
+	if (!TAXONOMY_VISUALIZE_TABS[currentTab[0]!]) {
+		currentTab = [DEFAULT_PAGE];
+	}
+
 	function getTab(
 		route: keyof typeof TAXONOMY_VISUALIZE_TABS,
 		t: (typeof TAXONOMY_VISUALIZE_TABS)[keyof typeof TAXONOMY_VISUALIZE_TABS],
@@ -305,17 +310,20 @@ export default function TaxonomyVisualize({
 	) {
 		const clickPath = [...parentPath, route];
 		let curr = t;
+
 		while (curr.tabs) {
 			const [r, first] = Object.entries(curr.tabs)[0]!;
 			clickPath.push(r);
 			curr = first;
 		}
 
+		const isSelected = currentTab[i] === route;
+
 		if (page) {
 			return (
 				<Link
 					key={route}
-					className={`btn ${(TAXONOMY_VISUALIZE_TABS[page[i]!] ? page[i] === route : route === DEFAULT_PAGE) ? "btn-primary text-primary-content" : "text-base-content"}`}
+					className={`btn ${isSelected ? "btn-primary text-primary-content" : "text-base-content"}`}
 					href={`${pathnamePrefix}?chart=${clickPath.join(",")}${newParams.size ? "&" + newParams.toString() : ""}`}
 				>
 					{t.title}
@@ -326,7 +334,7 @@ export default function TaxonomyVisualize({
 		return (
 			<button
 				key={route}
-				className={`btn ${tab[i] === route ? "btn-primary text-primary-content" : "text-base-content"}`}
+				className={`btn ${isSelected ? "btn-primary text-primary-content" : "text-base-content"}`}
 				onClick={() => {
 					setTab(clickPath);
 				}}
@@ -338,9 +346,6 @@ export default function TaxonomyVisualize({
 
 	//base tabs
 	const tabRows: ReactNode[][] = [Object.entries(TAXONOMY_VISUALIZE_TABS).map(([route, t]) => getTab(route, t, 0))];
-
-	let currentTab = page ?? tab;
-	if (!TAXONOMY_VISUALIZE_TABS[currentTab[0]!]) currentTab = [DEFAULT_PAGE];
 
 	//show nested tabs if they exist for currently selected tab
 	let curr = TAXONOMY_VISUALIZE_TABS[currentTab[0]!]!;
