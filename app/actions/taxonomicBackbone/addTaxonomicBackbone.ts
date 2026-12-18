@@ -25,7 +25,7 @@ export default async function addTaxonomicBackboneAction(
 
 		const parsedBackbone = TaxonomicBackboneOptionalDefaultsSchema.parse(backbone);
 
-		for (const rank of parsedBackbone.rankOrder) {
+		for (const rank of parsedBackbone.rankOrder.split(";")) {
 			if (!TaxonomicRanks.find((r) => r === rank)) {
 				return { statusMessage: "error", error: `Invalid rank in rankOder: ${rank}.` };
 			}

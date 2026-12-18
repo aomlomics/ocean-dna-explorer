@@ -118,7 +118,7 @@ export default async function Samp_name({ params }: { params: Promise<{ project_
 					Analyses: {
 						select: {
 							analysis_run_name: true,
-							refDb: true
+							rankOrder: true
 						}
 					}
 				}
@@ -133,11 +133,11 @@ export default async function Samp_name({ params }: { params: Promise<{ project_
 		}
 	}
 
-	const uniqueBackbones = new Set() as Set<AnalysisModel["refDb"]>;
+	const uniqueBackbones = new Set() as Set<AnalysisModel["rankOrder"]>;
 	const uniqueAnalyses = Libraries.reduce(
 		(acc, lib) => {
 			lib.Analyses.forEach((a) => {
-				uniqueBackbones.add(a.refDb);
+				uniqueBackbones.add(a.rankOrder);
 				acc.add(a.analysis_run_name);
 			});
 			return acc;

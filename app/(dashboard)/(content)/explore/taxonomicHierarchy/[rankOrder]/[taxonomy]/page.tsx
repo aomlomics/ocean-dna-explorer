@@ -14,21 +14,21 @@ export async function generateMetadata({
 	params
 }: {
 	params: Promise<{
-		refDb: string;
+		rankOrder: string;
 		taxonomy: string;
 	}>;
 }): Promise<Metadata> {
-	const { refDb, taxonomy } = await decodeRouteParams(params);
+	const { rankOrder, taxonomy } = await decodeRouteParams(params);
 
 	const hierarchy = await prisma.taxonomicHierarchy.findUnique({
 		where: {
-			refDb_taxonomy: {
-				refDb,
+			rankOrder_taxonomy: {
+				rankOrder,
 				taxonomy
 			}
 		},
 		select: {
-			refDb: true,
+			rankOrder: true,
 			...TaxonomicRanks.reduce((acc, rank) => ({ ...acc, [rank]: true }), {} as Record<TaxonomicRank, true>)
 		}
 	});
@@ -37,7 +37,7 @@ export async function generateMetadata({
 		const mostSpecificRank = TaxonomicRanks.find((rank) => hierarchy[rank as TaxonomicRank]) || "taxonomy";
 
 		return {
-			title: `TODO: fill this in similarly to taxonomy, except include information about the refDb | ${TableMetadata.taxonomicHierarchy.plural}`
+			title: `TODO: fill this in similarly to taxonomy, except include information about the rankOrder | ${TableMetadata.taxonomicHierarchy.plural}`
 		};
 	} else {
 		return {
@@ -49,14 +49,14 @@ export async function generateMetadata({
 export default async function Project_id_Analysis_run_name_Taxonomy({
 	params
 }: {
-	params: Promise<{ refDb: string; taxonomy: string }>;
+	params: Promise<{ rankOrder: string; taxonomy: string }>;
 }) {
-	const { refDb, taxonomy } = await decodeRouteParams(params);
+	const { rankOrder, taxonomy } = await decodeRouteParams(params);
 
 	const trustedCheck = await prisma.taxonomicHierarchy.findUnique({
 		where: {
-			refDb_taxonomy: {
-				refDb,
+			rankOrder_taxonomy: {
+				rankOrder,
 				taxonomy
 			}
 		},
@@ -82,8 +82,8 @@ export default async function Project_id_Analysis_run_name_Taxonomy({
 
 	const hierarchy = (await trustedPrisma.taxonomicHierarchy.findUnique({
 		where: {
-			refDb_taxonomy: {
-				refDb,
+			rankOrder_taxonomy: {
+				rankOrder,
 				taxonomy
 			}
 		}
@@ -95,7 +95,7 @@ export default async function Project_id_Analysis_run_name_Taxonomy({
 			<div className="text-base breadcrumbs">
 				<ul>
 					<li>Taxonomic Backbones</li>
-					<li>{refDb}</li>
+					<li>{rankOrder}</li>
 					<li>
 						<Link href="/explore/taxonomy" className="text-primary hover:text-primary-focus">
 							Taxonomies
@@ -126,7 +126,7 @@ export default async function Project_id_Analysis_run_name_Taxonomy({
 			</header>
 
 			<span>
-				{refDb} {taxonomy}
+				{rankOrder} {taxonomy}
 			</span>
 		</div>
 	);

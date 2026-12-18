@@ -228,7 +228,7 @@ export default function AnalysisSubmit({ tags, backbones }: { tags: TagModel[]; 
 			setErrorMessage("");
 
 			const target = event.target as HTMLFormElement;
-			const refDb = (target.elements.namedItem("refDb") as HTMLInputElement).value;
+			const rankOrder = (target.elements.namedItem("rankOrder") as HTMLInputElement).value;
 			const files = {} as Record<string, { analysisFile: File; assignmentsFile: File; occurrencesFile: File }>;
 
 			for (const id of analysisIds) {
@@ -345,7 +345,7 @@ export default function AnalysisSubmit({ tags, backbones }: { tags: TagModel[]; 
 						analysisUrl,
 						assignmentsUrl,
 						occurrencesUrl,
-						refDb,
+						rankOrder,
 						trusted,
 						selectedTags.map((t) => t.tagName)
 					);
@@ -448,14 +448,12 @@ export default function AnalysisSubmit({ tags, backbones }: { tags: TagModel[]; 
 				<div className="col-span-7">
 					<SubmitFormSection title="Taxonomic Backbone">
 						<fieldset className="fieldset">
-							<select className="select select-primary" required defaultValue="" name="refDb">
+							<select className="select select-primary" required defaultValue="" name="rankOrder">
 								<option disabled value="">
 									Select Taxonomic Backbone
 								</option>
 								{backbones.map((bb) => (
-									<option key={bb.refDb} value={bb.refDb}>
-										{bb.refDb}: {bb.rankOrder.join(";")}
-									</option>
+									<option key={bb.rankOrder}>{bb.rankOrder}</option>
 								))}
 							</select>
 							<span className="label">Required</span>

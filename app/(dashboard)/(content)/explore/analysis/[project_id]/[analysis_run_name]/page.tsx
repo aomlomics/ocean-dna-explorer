@@ -421,7 +421,7 @@ async function TaxonomyVisualizeSuspense({
 				select: {
 					featureid: true,
 					taxonomy: true,
-					refDb: true,
+					rankOrder: true,
 					percent_id: true,
 					Occurrences: {
 						select: {

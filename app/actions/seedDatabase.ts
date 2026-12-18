@@ -20,8 +20,7 @@ export default async function seedDatabaseAction() {
 		if (!existingBackbones.length) {
 			await prisma.taxonomicBackbone.create({
 				data: {
-					refDb: "TEST_BACKBONE",
-					rankOrder: ["kingdom", "phylum", "class", "order", "family", "genus", "species"]
+					rankOrder: "kingdom;phylum;class;order;family;genus;species"
 				}
 			});
 		}

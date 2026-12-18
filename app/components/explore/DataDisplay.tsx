@@ -1,4 +1,4 @@
-import { DeadValueEnum } from "@/types/enums";
+import { DeadBooleanToEnum, DeadValueEnum, DeadValues } from "@/types/enums";
 import { GlobalOmit, TypeSeparators } from "@/types/objects";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -116,6 +116,13 @@ function ValueNode({
 }) {
 	if (!userDefined) {
 		const type = getZodType(table, field).type;
+
+		if (type === "DeadBoolean") {
+			const mapped = Object.entries(DeadBooleanToEnum).find(([, mapped]) => value === mapped);
+			if (mapped) {
+				return <div className="wrap-break-word">{mapped[0]}</div>;
+			}
+		}
 
 		if (value === null || (Array.isArray(value) && value.length === 0)) {
 			return <div className="bg-base-300">{"\u200b"}</div>;

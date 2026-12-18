@@ -30,14 +30,14 @@ export async function parseAnalysisFile({
 	channel,
 	assignmentsUrl,
 	occurrencesUrl,
-	refDb,
+	rankOrder,
 	trusted,
 	oldChecksum
 }: {
 	channel: Channel;
 	assignmentsUrl: string;
 	occurrencesUrl: string;
-	refDb: TaxonomicBackboneModel["refDb"];
+	rankOrder: TaxonomicBackboneModel["rankOrder"];
 	trusted?: AnalysisModel["trusted"];
 	oldChecksum?: string;
 }) {
@@ -95,7 +95,7 @@ export async function parseAnalysisFile({
 		const parsedAnalysis = AnalysisOptionalDefaultsSchema.safeParse(
 			{
 				...analysisCol,
-				refDb,
+				rankOrder,
 				trusted: trusted === undefined ? false : trusted,
 				editHistory: "JsonNull",
 				analysisMetadataFileUrl_ODE: channel.url,
@@ -148,13 +148,13 @@ export async function parseAssignmentsFile({
 	channel,
 	project_id,
 	analysis_run_name,
-	backbone,
+	rankOrder,
 	oldChecksum
 }: {
 	channel: Channel;
 	project_id: AssignmentModel["project_id"];
 	analysis_run_name: AssignmentModel["analysis_run_name"];
-	backbone: { refDb: TaxonomicBackboneModel["refDb"]; rankOrder: TaxonomicBackboneModel["rankOrder"] };
+	rankOrder: TaxonomicBackboneModel["rankOrder"];
 	oldChecksum?: string;
 }) {
 	try {
@@ -258,6 +258,7 @@ export async function parseAssignmentsFile({
 				delete parsedTaxonomy.data.id;
 
 				//parse taxonomy string to hierarchy
+				const splitRankOrder = rankOrder.split(";");
 				const rawSplit = parsedTaxonomy.data.taxonomy.split(";");
 				const split = rawSplit.map((v) =>
 					v
@@ -268,9 +269,9 @@ export async function parseAssignmentsFile({
 						.trim()
 				);
 
-				if (split.length > backbone.rankOrder.length) {
+				if (split.length > splitRankOrder.length) {
 					await channel.stream.error(
-						`Provided taxonomy for Feature with featureid of "${parsedFeature.data.featureid}" has taxonomy with too many rank values for provided Taxonomic Backbone of "${backbone.refDb}".`
+						`Provided taxonomy for Feature with featureid of "${parsedFeature.data.featureid}" has taxonomy with too many rank values for provided Taxonomic Backbone of "${rankOrder}".`
 					);
 					return;
 				}
@@ -279,11 +280,11 @@ export async function parseAssignmentsFile({
 
 				const rawHierarchy = {} as Record<TaxonomicRank, string | undefined>;
 				const hierarchy = {
-					refDb: backbone.refDb,
+					rankOrder,
 					taxonomy
 				} as Prisma.TaxonomicHierarchyCreateManyInput;
-				for (let j = 0; j < backbone.rankOrder.length; j++) {
-					const rank = backbone.rankOrder[j] as TaxonomicRank;
+				for (let j = 0; j < splitRankOrder.length; j++) {
+					const rank = splitRankOrder[j] as TaxonomicRank;
 					rawHierarchy[rank] = rawSplit[j];
 					hierarchy[rank] = split[j];
 				}
@@ -292,7 +293,7 @@ export async function parseAssignmentsFile({
 				if (!hierarchyByTaxonomy[taxonomy]) {
 					hierarchyByTaxonomy[taxonomy] = hierarchy;
 				} else {
-					for (const r of backbone.rankOrder) {
+					for (const r of splitRankOrder) {
 						const rank = r as TaxonomicRank;
 						if (hierarchyByTaxonomy[taxonomy]![rank] !== hierarchy[rank]) {
 							//use raw input data for error messages
@@ -310,7 +311,7 @@ export async function parseAssignmentsFile({
 						...assignmentRow,
 						project_id,
 						analysis_run_name,
-						refDb: backbone.refDb,
+						rankOrder,
 						taxonomy
 					},
 					{
@@ -518,14 +519,14 @@ export async function parseAnalysisFiles({
 	analysisChannel,
 	assignmentsChannel,
 	occurrencesChannel,
-	backbone,
+	rankOrder,
 	trusted,
 	oldChecksums
 }: {
 	analysisChannel: Channel;
 	assignmentsChannel: Channel;
 	occurrencesChannel: Channel;
-	backbone: { refDb: TaxonomicBackboneModel["refDb"]; rankOrder: TaxonomicBackboneModel["rankOrder"] };
+	rankOrder: TaxonomicBackboneModel["rankOrder"];
 	trusted: AnalysisModel["trusted"];
 	oldChecksums?: { analysisMd5?: string; assignmentsMd5?: string; occurrencesMd5?: string };
 }) {
@@ -533,7 +534,7 @@ export async function parseAnalysisFiles({
 		channel: analysisChannel,
 		assignmentsUrl: assignmentsChannel.url,
 		occurrencesUrl: occurrencesChannel.url,
-		refDb: backbone.refDb,
+		rankOrder,
 		trusted,
 		oldChecksum: oldChecksums?.analysisMd5
 	});
@@ -546,7 +547,7 @@ export async function parseAnalysisFiles({
 		channel: assignmentsChannel,
 		project_id: analysis.project_id,
 		analysis_run_name: analysis.analysis_run_name,
-		backbone,
+		rankOrder,
 		oldChecksum: oldChecksums?.assignmentsMd5
 	});
 	if (!assignmentsParseResult) {

@@ -248,7 +248,7 @@ function ActualGrid({
 				{paginationControlsTop}
 			</div>
 
-			<div className="min-h-0 flex-1 overflow-y-auto">
+			<div className="min-h-0 flex-1">
 				<div className={itemsGridClassName}>
 					{data.result.map((item: any, i: number) => (
 						<Child key={item.id || i} item={item} {...childProps} />

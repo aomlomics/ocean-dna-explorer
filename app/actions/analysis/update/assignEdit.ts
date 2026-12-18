@@ -49,7 +49,7 @@ async function doEdit(
 							userIds: true
 						}
 					},
-					refDb: true,
+					rankOrder: true,
 					editHistory: true,
 					analysisMetadataFileChecksum_ODE: true,
 					asvFileUrl_ODE: true,
@@ -61,10 +61,9 @@ async function doEdit(
 			if (dbAnalysis) {
 				dbBackbone = await tx.taxonomicBackbone.findUnique({
 					where: {
-						refDb: dbAnalysis.refDb
+						rankOrder: dbAnalysis.rankOrder
 					},
 					select: {
-						refDb: true,
 						rankOrder: true
 					}
 				});
@@ -89,7 +88,7 @@ async function doEdit(
 				channel: { stream, url },
 				project_id,
 				analysis_run_name,
-				backbone: dbBackbone!,
+				rankOrder: dbBackbone!.rankOrder,
 				oldChecksum: dbAnalysis.analysisMetadataFileChecksum_ODE
 			});
 			if (!parseResult) {
@@ -214,7 +213,7 @@ async function doEdit(
 
 				//connect new relationships
 				await connectTaxaToSamples(tx, project_id, taxaByLibId);
-				await connectHierarchiesToSamples(tx, project_id, dbAnalysis.refDb, taxaByLibId);
+				await connectHierarchiesToSamples(tx, project_id, dbAnalysis.rankOrder, taxaByLibId);
 
 				await stream.message("Existing entries successfully updated in database.", 90);
 
@@ -284,7 +283,7 @@ async function doEdit(
 
 				//remove relationships that are not in any other analyses
 				await disconnectTaxaFromSamples(tx, project_id, removedTaxaByLibId);
-				await disconnectHierarchiesFromSamples(tx, project_id, dbAnalysis.refDb, removedTaxaByLibId);
+				await disconnectHierarchiesFromSamples(tx, project_id, dbAnalysis.rankOrder, removedTaxaByLibId);
 
 				await stream.message("Removed entries successfully deleted in database.", 95);
 

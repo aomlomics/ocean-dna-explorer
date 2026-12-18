@@ -44,9 +44,7 @@ export default function AddBackboneButton() {
 
 		try {
 			const result = await addTaxonomicBackboneAction({
-				refDb: (event.target.elements.namedItem("refDb") as HTMLInputElement).value,
-				rankOrder: TaxonomicRanks.filter((rank) => selectedRanks[rank]),
-				url: (event.target.elements.namedItem("url") as HTMLInputElement).value ?? null
+				rankOrder: TaxonomicRanks.filter((rank) => selectedRanks[rank]).join(";")
 			});
 
 			if (result.statusMessage === "success") {
@@ -77,19 +75,6 @@ export default function AddBackboneButton() {
 					<h1>Add new Taxonomic Backbone</h1>
 
 					<form ref={formRef} onSubmit={handleSubmit} className="flex flex-col w-full">
-						<fieldset className="fieldset">
-							<legend className="fieldset-legend">Reference Database</legend>
-							<input className="input input-primary" name="refDb" placeholder="Reference Database" required />
-						</fieldset>
-
-						<fieldset className="fieldset">
-							<legend className="fieldset-legend">External URL</legend>
-							<input name="url" className="input" placeholder="External URL" />
-							<p className="label">Optional</p>
-						</fieldset>
-
-						<div>Rank Order: {TaxonomicRanks.filter((rank) => selectedRanks[rank]).join(";")}</div>
-
 						<fieldset className="fieldset">
 							<legend className="fieldset-legend">Search ranks</legend>
 							<input

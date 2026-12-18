@@ -1,14 +1,11 @@
 model TaxonomicBackbone {
-    id    Int    @id @default(autoincrement())
-    refDb String @unique
+    id        Int    @id @default(autoincrement())
+    rankOrder String @unique
 
     // Relations
     Analyses             Analysis[]
     Assignments          Assignment[]
     TaxonomicHierarchies TaxonomicHierarchy[]
-
-    rankOrder String[]
-    url       String?
 }
 
 model TaxonomySpotlight {

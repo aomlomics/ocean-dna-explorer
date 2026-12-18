@@ -57,7 +57,7 @@ async function doEdit(
 						taxonomy: true
 					}
 				},
-				refDb: true,
+				rankOrder: true,
 				assay_name: true,
 				editHistory: true,
 				occurrenceFileUrl_ODE: true,
@@ -209,7 +209,7 @@ async function doEdit(
 				//connect new Sample relationships
 				await connectFeatsToSamples(tx, project_id, occurrences);
 				await connectTaxaToSamples(tx, project_id, taxaByLibId);
-				await connectHierarchiesToSamples(tx, project_id, dbAnalysis.refDb, taxaByLibId);
+				await connectHierarchiesToSamples(tx, project_id, dbAnalysis.rankOrder, taxaByLibId);
 
 				await stream.message("Existing entries successfully updated in database.", 90);
 
@@ -229,7 +229,7 @@ async function doEdit(
 				//disconnect Sample relationships no longer supported by remaining occurrences
 				await disconnectFeatsFromSamples(tx, project_id, removedOccurrences);
 				await disconnectTaxaFromSamples(tx, project_id, removedTaxaByLibId);
-				await disconnectHierarchiesFromSamples(tx, project_id, dbAnalysis.refDb, removedTaxaByLibId);
+				await disconnectHierarchiesFromSamples(tx, project_id, dbAnalysis.rankOrder, removedTaxaByLibId);
 
 				await stream.message("Removed entries successfully deleted in database.", 95);
 

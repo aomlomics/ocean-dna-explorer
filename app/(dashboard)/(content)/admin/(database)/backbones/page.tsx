@@ -39,15 +39,7 @@ export default async function AdminBackbones() {
 				<div className="flex gap-5 flex-wrap">
 					{backbones.map((bb) => (
 						<div key={bb.id} className="card bg-base-200 p-2 shadow flex items-center gap-2">
-							{bb.url ? (
-								<Link href={bb.url} className="link link-primary link-hover">
-									{bb.refDb}
-								</Link>
-							) : (
-								<div>{bb.refDb}</div>
-							)}
-
-							<div>{bb.rankOrder.join(";")}</div>
+							<div>{bb.rankOrder}</div>
 
 							<span className="badge badge-ghost">
 								{bb.Analyses.length} Analys{bb.Analyses.length === 1 ? "i" : "e"}s

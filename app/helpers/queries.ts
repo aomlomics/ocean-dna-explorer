@@ -303,7 +303,7 @@ export async function connectTaxaToSamples(
 export async function connectHierarchiesToSamples(
 	client: Prisma.TransactionClient,
 	project_id: ProjectModel["project_id"],
-	refDb: TaxonomicHierarchyModel["refDb"],
+	rankOrder: TaxonomicHierarchyModel["rankOrder"],
 	taxaByLibId: Record<OccurrenceModel["lib_id"], Set<AssignmentModel["taxonomy"]>>
 ) {
 	const pairs = Object.entries(taxaByLibId).flatMap(([lib_id, taxa]) =>
@@ -313,7 +313,7 @@ export async function connectHierarchiesToSamples(
 
 	const join = await getImplicitJoinTable({ from: "sample", to: "taxonomicHierarchy" });
 	let rowsAffected = 0;
-	//project_id and refDb contribute 2 parameters
+	//project_id and rankOrder contribute 2 parameters
 	//each pair contributes 2 parameters: lib_id + taxonomy
 	const CHUNK_SIZE = Math.floor((PRISMA_PARAM_LIMIT - 2) / 2);
 	for (let i = 0; i < pairs.length; i += CHUNK_SIZE) {
@@ -334,7 +334,7 @@ export async function connectHierarchiesToSamples(
 				ON s.project_id = l.project_id
 				AND s.samp_name = l.samp_name
 			JOIN "TaxonomicHierarchy" th
-				ON th."refDb" = ${refDb}
+				ON th."rankOrder" = ${rankOrder}
 				AND th.taxonomy = v.taxonomy::citext
 			ON CONFLICT DO NOTHING
 		`;
@@ -463,7 +463,7 @@ export async function disconnectTaxaFromSamples(
 export async function disconnectHierarchiesFromSamples(
 	client: Prisma.TransactionClient,
 	project_id: ProjectModel["project_id"],
-	refDb: TaxonomicHierarchyModel["refDb"],
+	rankOrder: TaxonomicHierarchyModel["rankOrder"],
 	removedTaxaByLibId: Record<OccurrenceModel["lib_id"], Set<AssignmentModel["taxonomy"]>>
 ) {
 	const pairs = Object.entries(removedTaxaByLibId).flatMap(([lib_id, taxa]) =>
@@ -474,7 +474,7 @@ export async function disconnectHierarchiesFromSamples(
 	const join = await getImplicitJoinTable({ from: "sample", to: "taxonomicHierarchy" });
 	let rowsAffected = 0;
 
-	//project_id and refDb contribute 2 additional parameters
+	//project_id and rankOrder contribute 2 additional parameters
 	//each pair contributes 2 parameters: lib_id + taxonomy
 	const CHUNK_SIZE = Math.floor((PRISMA_PARAM_LIMIT - 2) / 2);
 
@@ -488,7 +488,7 @@ export async function disconnectHierarchiesFromSamples(
 				AND jt.${Prisma.raw(`"${join.to.joinColumn}"`)} = th.id
 
 				-- get sample to hierarchy relations removed from the current analysis
-				AND th."refDb" = ${refDb}
+				AND th."rankOrder" = ${rankOrder}
 				AND EXISTS (
 					SELECT 1
 					FROM "Library" AS l
@@ -519,7 +519,7 @@ export async function disconnectHierarchiesFromSamples(
 					JOIN "Analysis" AS other_analysis
 						ON other_analysis.project_id = o.project_id
 						AND other_analysis.analysis_run_name = o.analysis_run_name
-						AND other_analysis."refDb" = ${refDb}
+						AND other_analysis."rankOrder" = ${rankOrder}
 					WHERE l.project_id = ${project_id}
 						AND l.samp_name = s.samp_name
 						AND a.taxonomy = th.taxonomy

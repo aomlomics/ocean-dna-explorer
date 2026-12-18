@@ -11,8 +11,8 @@ model Analysis {
     Project              Project              @relation(fields: [project_id], references: [project_id], onDelete: Cascade)
     assay_name           String
     Assay                Assay                @relation(fields: [assay_name], references: [assay_name], onDelete: Restrict)
-    refDb                String
-    TaxonomicBackbone    TaxonomicBackbone    @relation(fields: [refDb], references: [refDb], onDelete: Restrict)
+    rankOrder            String
+    TaxonomicBackbone    TaxonomicBackbone    @relation(fields: [rankOrder], references: [rankOrder], onDelete: Restrict)
     Libraries            Library[]
     Occurrences          Occurrence[]
     Assignments          Assignment[]
@@ -143,11 +143,11 @@ model Assignment {
     Analysis           Analysis           @relation(fields: [project_id, analysis_run_name], references: [project_id, analysis_run_name], onDelete: Cascade)
     featureid          String
     Feature            Feature            @relation(fields: [featureid], references: [featureid], onDelete: Restrict)
-    refDb              String
-    TaxonomicBackbone  TaxonomicBackbone  @relation(fields: [refDb], references: [refDb], onDelete: Restrict)
+    rankOrder          String
+    TaxonomicBackbone  TaxonomicBackbone  @relation(fields: [rankOrder], references: [rankOrder], onDelete: Restrict)
     taxonomy           String             @db.Citext
     Taxonomy           Taxonomy           @relation(fields: [taxonomy], references: [taxonomy], onDelete: Restrict)
-    TaxonomicHierarchy TaxonomicHierarchy @relation(fields: [refDb, taxonomy], references: [refDb, taxonomy], onDelete: Restrict)
+    TaxonomicHierarchy TaxonomicHierarchy @relation(fields: [rankOrder, taxonomy], references: [rankOrder, taxonomy], onDelete: Restrict)
     Occurrences        Occurrence[]
 
     // Data
@@ -160,7 +160,7 @@ model Assignment {
 
     @@unique([project_id, analysis_run_name, featureid])
     @@index([project_id, analysis_run_name])
-    @@index([taxonomy, refDb])
+    @@index([rankOrder, taxonomy])
 }
 
 model Feature {
@@ -193,8 +193,8 @@ model TaxonomicHierarchy {
     id Int @id @default(autoincrement())
 
     // Relations
-    refDb             String
-    TaxonomicBackbone TaxonomicBackbone @relation(fields: [refDb], references: [refDb], onDelete: Restrict)
+    rankOrder         String
+    TaxonomicBackbone TaxonomicBackbone @relation(fields: [rankOrder], references: [rankOrder], onDelete: Restrict)
     taxonomy          String            @db.Citext
     Taxonomy          Taxonomy          @relation(fields: [taxonomy], references: [taxonomy], onDelete: Cascade)
     Analyses          Analysis[]
@@ -237,7 +237,7 @@ model TaxonomicHierarchy {
     group        String?
     type         String?
 
-    @@unique([refDb, taxonomy])
+    @@unique([rankOrder, taxonomy])
     @@index([kingdom])
     @@index([family])
     @@index([genus])

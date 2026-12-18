@@ -60,7 +60,7 @@ const DarkTaxaPlot = dynamic(() => import("../taxonomy/DarkTaxaPlot"), {
 export type AssignsWithOccs = {
 	featureid: AssignmentModel["featureid"];
 	taxonomy: AssignmentModel["taxonomy"];
-	refDb: AssignmentModel["refDb"];
+	rankOrder: AssignmentModel["rankOrder"];
 	percent_id: AssignmentModel["percent_id"];
 	Occurrences: {
 		organismQuantity: OccurrenceModel["organismQuantity"];
@@ -115,7 +115,7 @@ export default function TaxonomyVisualize({
 	assignsWithOccs: AssignsWithOccs;
 	taxonomiesByName: TaxonomiesByName;
 	libsWithSampleById: LibsWithSampleById;
-	backbones?: TaxonomicBackboneModel["refDb"][];
+	backbones?: TaxonomicBackboneModel["rankOrder"][];
 	pathnamePrefix?: string;
 	loading?: boolean;
 }) {

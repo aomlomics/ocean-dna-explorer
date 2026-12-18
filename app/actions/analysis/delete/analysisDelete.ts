@@ -60,7 +60,7 @@ export default async function analysisDeleteAction(
 						}
 					},
 					select: {
-						refDb: true,
+						rankOrder: true,
 						editHistory: true,
 						analysisMetadataFileUrl_ODE: true,
 						asvFileUrl_ODE: true,
@@ -117,7 +117,7 @@ export default async function analysisDeleteAction(
 				//remove Sample relationships that don't exist in any analyses
 				await disconnectFeatsFromSamples(tx, project_id, occurrences);
 				await disconnectTaxaFromSamples(tx, project_id, removedTaxaByLibId);
-				await disconnectHierarchiesFromSamples(tx, project_id, analysis.refDb, removedTaxaByLibId);
+				await disconnectHierarchiesFromSamples(tx, project_id, analysis.rankOrder, removedTaxaByLibId);
 
 				return analysis;
 			},

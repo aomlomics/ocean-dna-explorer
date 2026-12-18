@@ -27,7 +27,7 @@ export default function TaxonomyLollipopChart({
 	assignsWithOccs: AssignsWithOccs;
 	taxonomiesByName: TaxonomiesByName;
 	taxaRanksWithData: TaxonomicRank[];
-	backbones?: TaxonomicBackboneModel["refDb"][];
+	backbones?: TaxonomicBackboneModel["rankOrder"][];
 }) {
 	const ref = useRef<ChartJS<"bar">>(null);
 	const { textColor, primaryColor } = useDaisyTheme();
@@ -41,8 +41,8 @@ export default function TaxonomyLollipopChart({
 		() =>
 			backboneOrder
 				? assignsWithOccs
-						.filter((a) => backboneOrder.find((bb) => bb === a.refDb))
-						.sort((a, b) => backboneOrder.indexOf(a.refDb) - backboneOrder.indexOf(b.refDb))
+						.filter((a) => backboneOrder.find((bb) => bb === a.rankOrder))
+						.sort((a, b) => backboneOrder.indexOf(a.rankOrder) - backboneOrder.indexOf(b.rankOrder))
 				: assignsWithOccs,
 		[backboneOrder, assignsWithOccs]
 	);

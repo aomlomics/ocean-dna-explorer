@@ -20,7 +20,7 @@ async function doSubmit(
 	analysisChannel: Channel,
 	assignmentsChannel: Channel,
 	occurrencesChannel: Channel,
-	refDb: AnalysisModel["refDb"],
+	rankOrder: AnalysisModel["rankOrder"],
 	trusted: AnalysisModel["trusted"],
 	tagNames: TagModel["tagName"][]
 ) {
@@ -34,15 +34,14 @@ async function doSubmit(
 
 	const backbone = await prisma.taxonomicBackbone.findUnique({
 		where: {
-			refDb
+			rankOrder
 		},
 		select: {
-			refDb: true,
 			rankOrder: true
 		}
 	});
 	if (!backbone) {
-		await analysisChannel.stream.error(`Taxonomic Backbone with refDb of "${refDb}" does not exist.`);
+		await analysisChannel.stream.error(`Taxonomic Backbone with rankOrder of "${rankOrder}" does not exist.`);
 		return;
 	}
 
@@ -52,7 +51,7 @@ async function doSubmit(
 			analysisChannel,
 			assignmentsChannel,
 			occurrencesChannel,
-			backbone,
+			rankOrder,
 			trusted
 		});
 		if (!parseResult) {
@@ -217,8 +216,8 @@ async function doSubmit(
 		const hierarchies = Object.values(hierarchyByTaxonomy);
 		const connectHiers = hierarchies.map((hier) => ({
 			where: {
-				refDb_taxonomy: {
-					refDb,
+				rankOrder_taxonomy: {
+					rankOrder,
 					taxonomy: hier.taxonomy
 				}
 			},
@@ -302,7 +301,7 @@ async function doSubmit(
 					});
 				}
 
-				await connectHierarchiesToSamples(tx, analysis.project_id, refDb, taxaByLibId);
+				await connectHierarchiesToSamples(tx, analysis.project_id, rankOrder, taxaByLibId);
 
 				await tx.assignment.createMany({
 					data: assignments
@@ -407,7 +406,7 @@ export default async function analysisSubmitAction(
 	analysisFileUrl: AnalysisModel["analysisMetadataFileUrl_ODE"],
 	assignmentsFileUrl: AnalysisModel["asvFileUrl_ODE"],
 	occurrencesFileUrl: AnalysisModel["occurrenceFileUrl_ODE"],
-	refDb: AnalysisModel["refDb"],
+	rankOrder: AnalysisModel["rankOrder"],
 	trusted: AnalysisModel["trusted"],
 	tagNames: TagModel["tagName"][]
 ) {
@@ -436,7 +435,7 @@ export default async function analysisSubmitAction(
 		{ url: analysisFileUrl, stream: analysisStream },
 		{ url: assignmentsFileUrl, stream: assignmentsStream },
 		{ url: occurrencesFileUrl, stream: occurrencesStream },
-		refDb,
+		rankOrder,
 		trusted,
 		tagNames
 	).then(async (success) => {

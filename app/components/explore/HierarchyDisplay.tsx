@@ -20,7 +20,6 @@ export default function HierarchyDisplay({ hierarchies }: { hierarchies: Taxonom
 			</button>
 
 			<div className="relative flex flex-col w-full h-full">
-				<h2>refDb: {hierarchies[index]!.refDb}</h2>
 				{RanksBySpecificity.filter((rank) => hierarchies[index]![rank])
 					.map((rank, i) => (
 						<div key={rank} className="contents">

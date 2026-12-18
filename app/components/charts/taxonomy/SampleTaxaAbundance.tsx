@@ -63,7 +63,7 @@ export default function SampleTaxaAbundance({
 	assignsWithOccs: AssignsWithOccs;
 	taxonomiesByName: TaxonomiesByName;
 	libsWithSampleById: LibsWithSampleById;
-	backbones?: TaxonomicBackboneModel["refDb"][];
+	backbones?: TaxonomicBackboneModel["rankOrder"][];
 	sampFields: string[];
 	sampNumericFields: string[];
 	userDefinedFields: Set<string>;
@@ -120,8 +120,8 @@ export default function SampleTaxaAbundance({
 		() =>
 			backboneOrder
 				? assignsWithOccs
-						.filter((a) => backboneOrder.find((bb) => bb === a.refDb))
-						.sort((a, b) => backboneOrder.indexOf(a.refDb) - backboneOrder.indexOf(b.refDb))
+						.filter((a) => backboneOrder.find((bb) => bb === a.rankOrder))
+						.sort((a, b) => backboneOrder.indexOf(a.rankOrder) - backboneOrder.indexOf(b.rankOrder))
 				: assignsWithOccs,
 		[backboneOrder, assignsWithOccs]
 	);

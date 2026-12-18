@@ -2611,7 +2611,7 @@ const TableMetadata = {
 		schema: PrismaZodTypes.TaxonomicHierarchySchema,
 		enumSchema: PrismaZodTypes.TaxonomicHierarchyScalarFieldEnumSchema,
 		titleField: [
-			"refDb",
+			"rankOrder",
 			"taxonomy"
 		],
 		subFields: [
@@ -2867,7 +2867,7 @@ const TableMetadata = {
 		description: "",
 		schema: PrismaZodTypes.TaxonomicBackboneSchema,
 		enumSchema: PrismaZodTypes.TaxonomicBackboneScalarFieldEnumSchema,
-		titleField: "refDb",
+		titleField: "rankOrder",
 		relations: [
 			{
 				field: "Analyses",

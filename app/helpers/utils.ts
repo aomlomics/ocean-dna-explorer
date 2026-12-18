@@ -454,7 +454,7 @@ export function exploreUrl(
 		| { table: "taxonomy"; taxonomy: TaxonomyModel["taxonomy"] }
 		| {
 				table: "taxonomicHierarchy";
-				refDb: TaxonomicHierarchyModel["refDb"];
+				rankOrder: TaxonomicHierarchyModel["rankOrder"];
 				taxonomy: TaxonomicHierarchyModel["taxonomy"];
 		  }
 	)

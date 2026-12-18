@@ -83,7 +83,7 @@ export default function DeleteTagButton({
 						<>
 							<h3 className="text-2xl font-bold text-primary mb-2">Confirm Deletion</h3>
 							<div className="mb-2 text-md text-base-content">
-								Are you sure you want to delete the backbone &quot;{backbone.refDb}&quot;?
+								Are you sure you want to delete the backbone &quot;{backbone.rankOrder}&quot;?
 							</div>
 
 							<div className="flex justify-center gap-3 mt-6">

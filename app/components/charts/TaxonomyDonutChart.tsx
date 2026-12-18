@@ -36,7 +36,7 @@ export default function TaxonomyDonutChart({
 	backbones,
 	taxonomies
 }: {
-	backbones: AnalysisModel["refDb"][];
+	backbones: AnalysisModel["rankOrder"][];
 	taxonomies: { taxonomy: TaxonomyModel["taxonomy"]; TaxonomicHierarchies: TaxonomicHierarchyModel[] }[];
 }) {
 	const { theme } = useTheme();
@@ -59,7 +59,7 @@ export default function TaxonomyDonutChart({
 		const counts = {} as Record<string, number>;
 		for (const taxa of taxonomies) {
 			for (const bb of backboneOrder) {
-				const hier = taxa.TaxonomicHierarchies.find((h) => h.refDb === bb);
+				const hier = taxa.TaxonomicHierarchies.find((h) => h.rankOrder === bb);
 
 				if (hier) {
 					const key = hier[taxLevel] ?? "Unknown";

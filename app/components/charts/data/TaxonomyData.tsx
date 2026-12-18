@@ -64,7 +64,7 @@ export default function TaxonomyData({ pathnamePrefix }: { pathnamePrefix: strin
 
 	const { data, error, isLoading } = useSWR(
 		[
-			`/api/internal/assignment/swapToTable?fields=featureid,taxonomy,refDb,percent_id&relations=occurrence,library&relationsFields=occurrence,organismQuantity&trusted=${trusted}&${stringParams}`,
+			`/api/internal/assignment/swapToTable?fields=featureid,taxonomy,rankOrder,percent_id&relations=occurrence,library&relationsFields=occurrence,organismQuantity&trusted=${trusted}&${stringParams}`,
 			`/api/internal/taxonomicHierarchy/swapToTable?fields=taxonomy,${TaxonomicRanks.join(",")}&trusted=${trusted}&${stringParams}`,
 			`/api/internal/sample/swapToTable?relations=Libraries&relationsFields=library,id,lib_id&trusted=${trusted}&${stringParams}`
 		],
@@ -106,13 +106,13 @@ export default function TaxonomyData({ pathnamePrefix }: { pathnamePrefix: strin
 
 		//convert to proper formats
 		const taxaInAssignData = new Set() as Set<AssignmentModel["taxonomy"]>;
-		const backbonesWithCountsInAssignData = {} as Record<AssignmentModel["refDb"], number>;
+		const backbonesWithCountsInAssignData = {} as Record<AssignmentModel["rankOrder"], number>;
 		const libsInAssignData = new Set() as Set<LibraryModel["id"]>;
 		for (const assign of assignments) {
 			taxaInAssignData.add(assign.taxonomy);
-			backbonesWithCountsInAssignData[assign.refDb] ??= 0;
+			backbonesWithCountsInAssignData[assign.rankOrder] ??= 0;
 			for (const occ of assign.Occurrences) {
-				backbonesWithCountsInAssignData[assign.refDb]! += occ.organismQuantity;
+				backbonesWithCountsInAssignData[assign.rankOrder]! += occ.organismQuantity;
 				libsInAssignData.add(occ.Library.id);
 			}
 		}
@@ -159,7 +159,7 @@ export default function TaxonomyData({ pathnamePrefix }: { pathnamePrefix: strin
 			libsWithSampleById,
 			backbones: Object.entries(backbonesWithCountsInAssignData)
 				.sort(([, a], [, b]) => b - a)
-				.map(([refDb]) => refDb)
+				.map(([rankOrder]) => rankOrder)
 		};
 	}, [data]);
 

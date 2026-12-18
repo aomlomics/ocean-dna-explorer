@@ -45,7 +45,7 @@ async function doEdit(
 				}
 			},
 			select: {
-				refDb: true,
+				rankOrder: true,
 				analysisMetadataFileUrl_ODE: true,
 				analysisMetadataFileChecksum_ODE: true,
 				asvFileUrl_ODE: true,
@@ -116,7 +116,7 @@ async function doEdit(
 					assignmentsUrl: dbAnalysis.asvFileUrl_ODE,
 					occurrencesUrl: dbAnalysis.occurrenceFileUrl_ODE,
 					trusted,
-					refDb: dbAnalysis.refDb,
+					rankOrder: dbAnalysis.rankOrder,
 					oldChecksum: dbAnalysis.analysisMetadataFileChecksum_ODE
 				});
 				if (!parseResult) {

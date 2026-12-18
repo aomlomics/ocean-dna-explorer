@@ -56,21 +56,21 @@ export type InputJsonValueType = z.infer<typeof InputJsonValueSchema>;
 
 export const TransactionIsolationLevelSchema = z.enum(['ReadUncommitted','ReadCommitted','RepeatableRead','Serializable']);
 
-export const AnalysisScalarFieldEnumSchema = z.enum(['id','analysis_run_name','dateSubmitted','trusted','editHistory','project_id','assay_name','refDb','analysisMetadataFileUrl_ODE','analysisMetadataFileChecksum_ODE','asvFileUrl_ODE','asvFileChecksum_ODE','occurrenceFileUrl_ODE','occurrenceFileChecksum_ODE','sop_bioinformatics','trim_method','trim_param','demux_tool','demux_max_mismatch','merge_tool','merge_min_overlap','min_len_cutoff','min_len_tool','error_rate_tool','error_rate_type','error_rate_cutoff','chimera_check_method','chimera_check_param','otu_clust_tool','otu_clust_cutoff','min_reads_cutoff','min_reads_cutoff_unit','min_reads_tool','otu_db','otu_db_custom','tax_assign_cat','otu_seq_comp_appr','tax_class_id_cutoff','tax_class_query_cutoff','tax_class_collapse','tax_class_other','screen_contam_method','screen_geograph_method','screen_nontarget_method','screen_other','bioinfo_method_additional','asv_method','dada2_trunc_len_f','dada2pe_trunc_len_r','dada2_trim_left_f','dada2pe_trim_left_r','dada2_max_ee_f','dada2pe_max_ee_r','dada2_trunc_q','dada2_pooling_method','dada2_chimera_method','dada2_min_fold_parent_over_abundance','dada2_n_reads_learn','deblur_trim_length','deblur_mean_error','deblur_indel_prob','deblur_indel_max','deblur_min_reads','deblur_min_size','repseqs_min_length','repseqs_max_length','repseqs_min_abundance','repseqs_min_prevalence','discard_untrimmed','otu_num_tax_assigned','output_otu_num','output_read_count','otu_final_description','otu_raw_description','qiime2_version','tourmaline_asv_method','skl_confidence','min_consensus','tourmaline_classify_method','blca_confidence','percent_match','percent_match_Midpoint_ODE','percent_match_End_ODE','percent_query_cover','percent_query_cover_Midpoint_ODE','percent_query_cover_End_ODE']);
+export const AnalysisScalarFieldEnumSchema = z.enum(['id','analysis_run_name','dateSubmitted','trusted','editHistory','project_id','assay_name','rankOrder','analysisMetadataFileUrl_ODE','analysisMetadataFileChecksum_ODE','asvFileUrl_ODE','asvFileChecksum_ODE','occurrenceFileUrl_ODE','occurrenceFileChecksum_ODE','sop_bioinformatics','trim_method','trim_param','demux_tool','demux_max_mismatch','merge_tool','merge_min_overlap','min_len_cutoff','min_len_tool','error_rate_tool','error_rate_type','error_rate_cutoff','chimera_check_method','chimera_check_param','otu_clust_tool','otu_clust_cutoff','min_reads_cutoff','min_reads_cutoff_unit','min_reads_tool','otu_db','otu_db_custom','tax_assign_cat','otu_seq_comp_appr','tax_class_id_cutoff','tax_class_query_cutoff','tax_class_collapse','tax_class_other','screen_contam_method','screen_geograph_method','screen_nontarget_method','screen_other','bioinfo_method_additional','asv_method','dada2_trunc_len_f','dada2pe_trunc_len_r','dada2_trim_left_f','dada2pe_trim_left_r','dada2_max_ee_f','dada2pe_max_ee_r','dada2_trunc_q','dada2_pooling_method','dada2_chimera_method','dada2_min_fold_parent_over_abundance','dada2_n_reads_learn','deblur_trim_length','deblur_mean_error','deblur_indel_prob','deblur_indel_max','deblur_min_reads','deblur_min_size','repseqs_min_length','repseqs_max_length','repseqs_min_abundance','repseqs_min_prevalence','discard_untrimmed','otu_num_tax_assigned','output_otu_num','output_read_count','otu_final_description','otu_raw_description','qiime2_version','tourmaline_asv_method','skl_confidence','min_consensus','tourmaline_classify_method','blca_confidence','percent_match','percent_match_Midpoint_ODE','percent_match_End_ODE','percent_query_cover','percent_query_cover_Midpoint_ODE','percent_query_cover_End_ODE']);
 
 export const RelationLoadStrategySchema = z.enum(['query','join']);
 
 export const OccurrenceScalarFieldEnumSchema = z.enum(['id','project_id','analysis_run_name','lib_id','featureid','organismQuantity']);
 
-export const AssignmentScalarFieldEnumSchema = z.enum(['id','project_id','analysis_run_name','featureid','refDb','taxonomy','Confidence','percent_id','consensus','verbatimIdentification','higherClassification']);
+export const AssignmentScalarFieldEnumSchema = z.enum(['id','project_id','analysis_run_name','featureid','rankOrder','taxonomy','Confidence','percent_id','consensus','verbatimIdentification','higherClassification']);
 
 export const FeatureScalarFieldEnumSchema = z.enum(['id','featureid','dna_sequence','sequenceLength_ODE']);
 
 export const TaxonomyScalarFieldEnumSchema = z.enum(['id','taxonomy']);
 
-export const TaxonomicHierarchyScalarFieldEnumSchema = z.enum(['id','refDb','taxonomy','realm','subrealm','domain','superkingdom','supergroup','kingdom','infrakingdom','subkingdom','phylum','division','subphylum','subdivision','class','subclass','section','subsection','order','suborder','family','subfamily','genus','subgenus','species','subspecies','varietas','forma','biovar','serovar','pathovar','strain','clade','lineage','group','type']);
+export const TaxonomicHierarchyScalarFieldEnumSchema = z.enum(['id','rankOrder','taxonomy','realm','subrealm','domain','superkingdom','supergroup','kingdom','infrakingdom','subkingdom','phylum','division','subphylum','subdivision','class','subclass','section','subsection','order','suborder','family','subfamily','genus','subgenus','species','subspecies','varietas','forma','biovar','serovar','pathovar','strain','clade','lineage','group','type']);
 
-export const TaxonomicBackboneScalarFieldEnumSchema = z.enum(['id','refDb','rankOrder','url']);
+export const TaxonomicBackboneScalarFieldEnumSchema = z.enum(['id','rankOrder']);
 
 export const TaxonomySpotlightScalarFieldEnumSchema = z.enum(['id','project_id','taxonomy','commonName','imageFileUrl_ODE','description']);
 
@@ -104,19 +104,19 @@ export const JsonNullValueFilterSchema: z.ZodType<Prisma.JsonNullValueFilter> = 
 
 export const NullsOrderSchema = z.enum(['first','last']);
 
-export const AnalysisOrderByRelevanceFieldEnumSchema = z.enum(['analysis_run_name','project_id','assay_name','refDb','analysisMetadataFileUrl_ODE','analysisMetadataFileChecksum_ODE','asvFileUrl_ODE','asvFileChecksum_ODE','occurrenceFileUrl_ODE','occurrenceFileChecksum_ODE','sop_bioinformatics','trim_method','trim_param','demux_tool','merge_tool','min_len_tool','error_rate_tool','error_rate_type','chimera_check_method','chimera_check_param','otu_clust_tool','min_reads_cutoff_unit','min_reads_tool','otu_db','otu_db_custom','tax_assign_cat','otu_seq_comp_appr','tax_class_collapse','tax_class_other','screen_contam_method','screen_geograph_method','screen_nontarget_method','screen_other','bioinfo_method_additional','asv_method','dada2_pooling_method','dada2_chimera_method','otu_final_description','otu_raw_description','qiime2_version','tourmaline_asv_method','tourmaline_classify_method']);
+export const AnalysisOrderByRelevanceFieldEnumSchema = z.enum(['analysis_run_name','project_id','assay_name','rankOrder','analysisMetadataFileUrl_ODE','analysisMetadataFileChecksum_ODE','asvFileUrl_ODE','asvFileChecksum_ODE','occurrenceFileUrl_ODE','occurrenceFileChecksum_ODE','sop_bioinformatics','trim_method','trim_param','demux_tool','merge_tool','min_len_tool','error_rate_tool','error_rate_type','chimera_check_method','chimera_check_param','otu_clust_tool','min_reads_cutoff_unit','min_reads_tool','otu_db','otu_db_custom','tax_assign_cat','otu_seq_comp_appr','tax_class_collapse','tax_class_other','screen_contam_method','screen_geograph_method','screen_nontarget_method','screen_other','bioinfo_method_additional','asv_method','dada2_pooling_method','dada2_chimera_method','otu_final_description','otu_raw_description','qiime2_version','tourmaline_asv_method','tourmaline_classify_method']);
 
 export const OccurrenceOrderByRelevanceFieldEnumSchema = z.enum(['project_id','analysis_run_name','lib_id','featureid']);
 
-export const AssignmentOrderByRelevanceFieldEnumSchema = z.enum(['project_id','analysis_run_name','featureid','refDb','taxonomy','verbatimIdentification','higherClassification']);
+export const AssignmentOrderByRelevanceFieldEnumSchema = z.enum(['project_id','analysis_run_name','featureid','rankOrder','taxonomy','verbatimIdentification','higherClassification']);
 
 export const FeatureOrderByRelevanceFieldEnumSchema = z.enum(['featureid','dna_sequence']);
 
 export const TaxonomyOrderByRelevanceFieldEnumSchema = z.enum(['taxonomy']);
 
-export const TaxonomicHierarchyOrderByRelevanceFieldEnumSchema = z.enum(['refDb','taxonomy','realm','subrealm','domain','superkingdom','supergroup','kingdom','infrakingdom','subkingdom','phylum','division','subphylum','subdivision','class','subclass','section','subsection','order','suborder','family','subfamily','genus','subgenus','species','subspecies','varietas','forma','biovar','serovar','pathovar','strain','clade','lineage','group','type']);
+export const TaxonomicHierarchyOrderByRelevanceFieldEnumSchema = z.enum(['rankOrder','taxonomy','realm','subrealm','domain','superkingdom','supergroup','kingdom','infrakingdom','subkingdom','phylum','division','subphylum','subdivision','class','subclass','section','subsection','order','suborder','family','subfamily','genus','subgenus','species','subspecies','varietas','forma','biovar','serovar','pathovar','strain','clade','lineage','group','type']);
 
-export const TaxonomicBackboneOrderByRelevanceFieldEnumSchema = z.enum(['refDb','rankOrder','url']);
+export const TaxonomicBackboneOrderByRelevanceFieldEnumSchema = z.enum(['rankOrder']);
 
 export const TaxonomySpotlightOrderByRelevanceFieldEnumSchema = z.enum(['project_id','taxonomy','commonName','imageFileUrl_ODE','description']);
 
@@ -176,7 +176,7 @@ export const AnalysisSchema = z.object({
   editHistory: JsonValueSchema.nullable(),
   project_id: z.string(),
   assay_name: z.string(),
-  refDb: z.string(),
+  rankOrder: z.string(),
   analysisMetadataFileUrl_ODE: z.string(),
   analysisMetadataFileChecksum_ODE: z.string(),
   asvFileUrl_ODE: z.string(),
@@ -526,7 +526,7 @@ export const AssignmentSchema = z.object({
   project_id: z.string(),
   analysis_run_name: z.string(),
   featureid: z.string(),
-  refDb: z.string(),
+  rankOrder: z.string(),
   taxonomy: z.string(),
   Confidence: z.number().lte(1, { message: "Confidence must be less than or equal to one." }).nullish(),
   percent_id: z.number().nullish(),
@@ -867,7 +867,7 @@ export const TaxonomyWithPartialRelationsSchema: z.ZodType<TaxonomyWithPartialRe
 
 export const TaxonomicHierarchySchema = z.object({
   id: z.number().int(),
-  refDb: z.string(),
+  rankOrder: z.string(),
   taxonomy: z.string(),
   realm: z.string().nullish(),
   subrealm: z.string().nullish(),
@@ -1013,9 +1013,7 @@ export const TaxonomicHierarchyWithPartialRelationsSchema: z.ZodType<TaxonomicHi
 
 export const TaxonomicBackboneSchema = z.object({
   id: z.number().int(),
-  refDb: z.string(),
-  rankOrder: z.string().array(),
-  url: z.string().nullish(),
+  rankOrder: z.string(),
 })
 
 export type TaxonomicBackbone = z.infer<typeof TaxonomicBackboneSchema>

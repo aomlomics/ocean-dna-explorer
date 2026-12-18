@@ -11,7 +11,7 @@ import { RanksBySpecificity } from "@/types/objects";
 const commonNameCache = new Map<string, string | null>();
 const COMMON_NAME_CACHE_VERSION = "en-v2";
 
-//TODO: show refDb
+//TODO: show rankOrder
 export default function HierGridItem({
 	item,
 	showCommonName = true
@@ -47,7 +47,7 @@ export default function HierGridItem({
 		<Link
 			href={exploreUrl({
 				table: "taxonomicHierarchy",
-				refDb: item.refDb,
+				rankOrder: item.rankOrder,
 				taxonomy: item.taxonomy
 			})}
 			key={item.taxonomy}
